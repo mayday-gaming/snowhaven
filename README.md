@@ -1,44 +1,76 @@
-# Snowhaven ❄️
+# Snowhaven
 
-> Un inverno infinito. Una casa che ti aspetta sempre.
+> *An endless winter. A home forever.*
 
-Un piccolo gioco 2D laterale, cozy e contemplativo. Tutta la vita si svolge su un treno al sicuro mentre fuori scorrono foreste innevate e montagne.
+Snowhaven è un gioco 2D a scorrimento laterale, cozy e contemplativo. Si vive a bordo di un treno che attraversa un inverno infinito: fuori scorrono montagne, foreste, laghi ghiacciati, villaggi, tormente e aurore boreali; dentro c'è sempre caldo, la stufa scoppietta e il gatto dorme sul tappeto.
 
-## Avvio
+Nessun nemico, nessun pericolo, nessun game over, nessuna risorsa che si esaurisce, nessuna fretta.
 
-Non occorrono installazione, librerie, asset esterni o un server per giocare.
+## Giocare
 
-1. Clona il repository: `git clone https://github.com/mayday-gaming/snowhaven.git`
-2. Apri `index.html` in un browser moderno.
+Il gioco gira nel browser, senza installazione né dipendenze.
 
-In alternativa, dalla cartella del repository esegui `python3 -m http.server 8000` e apri `http://localhost:8000`. L'audio parte dopo un'interazione con il menu.
+```sh
+git clone https://github.com/mayday-gaming/snowhaven.git
+cd snowhaven
+python3 -m http.server 8000
+# apri http://localhost:8000
+```
 
-## Comandi — v0.2
+Serve un piccolo server locale perché il gioco usa i moduli ES. Per pubblicarlo basta GitHub Pages (Settings → Pages → branch `main`, cartella `/`). Su iPhone conviene "Aggiungi alla schermata Home" per giocare a tutto schermo; dopo la prima visita funziona anche offline.
 
-Su smartphone e tablet il gioco si usa in **orizzontale**. In verticale appare una schermata che invita a ruotare il dispositivo. Il browser non viene forzato a cambiare orientamento.
+### Comandi
 
-- **A / D** o **← / →**: cammina tra i vagoni.
-- **E / Spazio**: interagisci con l'oggetto vicino.
-- **Mouse / touch**: tocca un oggetto per interagire subito, oppure il pavimento per camminare. Scorri a destra o sinistra per cambiare vagone; usa le frecce o tocca il nome del vagone per scegliere una stanza.
-- **Esc**: chiudi un pannello, esci da Zen o torna al menu.
-- **Meteo / Luce** (nel menu ☰): cambia il paesaggio e il momento della giornata; nelle impostazioni si può riattivare il ciclo automatico.
-- **Audio** (nel menu ☰): mixer indipendente per musica originale procedurale, vento, neve, rotaie e stufa.
-- **Zen**: nasconde personaggio e interfaccia di gioco.
+| | Touch | Mouse e tastiera |
+|---|---|---|
+| Usare un oggetto | tocca l'oggetto | clic, oppure `E` / `Spazio` vicino all'oggetto |
+| Camminare | tocca il pavimento | clic, oppure `A` `D` / frecce |
+| Cambiare vagone | scorri a destra o sinistra, frecce in basso | `Q` / `Tab`, tasti `1`–`9` |
+| Modalità Zen | icona a foglia | `Z` |
+| Mixer audio | icona altoparlante | `M` |
+| Menu / chiudi | icona menu | `Esc` |
 
-## Prima versione giocabile
+## Il treno
 
-Nove ambienti: salotto, camera, cucina, serra, biblioteca, panorama, bagno, atelier e locomotiva. Sono presenti animazioni di neve, paesaggio con parallasse, ruote, luci, vapore, fuoco, gatto e movimento del personaggio. Le interazioni comprendono riposo, bevande, cucina, piante, lettura, diario e semplici attività creative.
+Nove vagoni, tutti esplorabili e interattivi:
 
-La biblioteca contiene otto brevi introduzioni tematiche originali e collegamenti di approfondimento esterni. Il diario, le letture, le impostazioni e lo stato del gioco vengono conservati nel localStorage del browser, ove disponibile. Non c'è un account o un salvataggio cloud.
+- **Vagone panoramico**: vetrate e lucernari, poltrone, coperte, cannocchiale per le costellazioni.
+- **Camera da letto**: dormire fino al mattino o alla sera (il tempo scorre davvero), diario personale, guardaroba.
+- **Bagno**: vasca da riempire, vapore, schiuma, candele, specchio che si appanna.
+- **Atelier creativo**: pittura pixel su tela (i quadri si appendono nei vagoni), lavoro a maglia (sciarpe, plaid, cuscini), decorazioni di carta e cera.
+- **Salotto**: stufa da attizzare, divano, coperta, radio d'epoca che cambia brano, libreria.
+- **Cucina**: dodici ricette preparate passo per passo (bollitore, pentola, forno), da servire sui tavoli di ogni vagone.
+- **Serra**: dodici piante che crescono col tempo reale, anche a gioco chiuso, e non appassiscono mai; il raccolto finisce nelle ricette.
+- **Biblioteca del mondo**: 40 voci originali in 10 sale (astronomia, storia, geografia, natura, filosofia, scienza, arte, letteratura, tecnologia, culture del mondo), ricerca, segnalibri, mappamondo interattivo con schede dei paesi, volumi scritti o importati dal giocatore.
+- **Locomotiva**: velocità, fischio, luci, livrea, percorso (foreste, montagne, laghi, villaggi), meteo e scorrere del tempo.
 
-Nessun danno, nemico, carburante, fame obbligatoria, perdita di progressi per inattività o scadenza. La natura è solo uno spettacolo da contemplare.
+Ogni vagone si arreda: colori e motivi delle pareti, legno, tessuti, tappeti, tende, calore e intensità della luce, lucine, mobili e decorazioni da spostare trascinandoli.
 
-## Tecnologia e stato
+## Audio
 
-HTML, CSS, JavaScript, Canvas 2D e Web Audio API. Tutta la grafica è disegnata proceduralmente; l'audio è sintetizzato dal codice. Nessun asset di terzi.
+- Sei brani lofi strumentali originali (pianoforte a feltro, Rhodes, basso caldo, batteria morbida, fruscio di vinile, wow & flutter), generati e mixati da `tools/music/lofi.c` e normalizzati a −16 LUFS. Si rigenerano con `tools/music/build.sh` (servono `gcc` e `ffmpeg`).
+- Ambiente sintetizzato in tempo reale con la Web Audio API: vento, neve sui vetri, pioggia ghiacciata, rotaie sincronizzate con i giunti, crepitio della stufa, scricchiolii del legno, passi, fusa, pagine, bollitore.
+- Mixer con volumi indipendenti; la musica resta sempre sopra l'ambiente. L'audio parte al primo tocco, come richiesto da Safari e Chrome su mobile.
 
-Questa è una prima versione, non una release completa. Le attività sono ancora semplici, la biblioteca è iniziale e il mixer usa effetti sintetici. Il salvataggio è locale; i link bibliografici richiedono internet. Il codice JavaScript è stato verificato sintatticamente e con un test simulato di DOM/Canvas; la v0.2 ha superato anche un test simulato della navigazione e delle interazioni in formato landscape. Restano da verificare la resa grafica, audio e prestazioni su browser e dispositivi reali.
+## Architettura
 
-## Pubblicazione facoltativa
+```
+index.html, css/style.css
+src/
+  main.js            avvio
+  game.js            ciclo, rendering, telecamera, input
+  actions.js         interazioni con oggetti, gatto, arredamento
+  core/              audio, mondo (orologio, meteo, tavolozze), salvataggio, utilità
+  render/            cielo, paesaggio a parallasse, neve
+  train/             vagoni, arredi in pixel art, illuminazione, vetri
+  actors/            sprite generati, personaggio, gatto
+  ui/                HUD, pannelli, biblioteca, atelier
+  data/              ricette, piante, biblioteca, mappamondo
+tools/music/         generatore della colonna sonora
+```
 
-Per pubblicare gratuitamente tramite GitHub Pages, apri Settings → Pages del repository e scegli Deploy from a branch, branch main, cartella / (root). Non è necessario per l'esecuzione locale.
+Tutta la grafica è disegnata dal codice a bassa risoluzione e ingrandita a pixel interi: illuminazione dinamica con mappa di luce, bagliori, riflessi e condensa sui vetri, tende che oscillano, fuoco e candele animati, ciclo giorno/notte continuo. Il salvataggio è automatico in `localStorage` (ogni pochi secondi e alla chiusura della pagina), con esportazione e importazione dalle impostazioni.
+
+## Crediti
+
+Caratteri Cormorant Garamond e Nunito (SIL Open Font License, in `assets/fonts`). Confini del mappamondo: Natural Earth tramite `world-atlas`; nomi dei paesi: `i18n-iso-countries` (MIT).
