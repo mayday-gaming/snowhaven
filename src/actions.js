@@ -6,6 +6,7 @@ import { FLOOR, IH } from './train/draw.js';
 import { RECIPES } from './data/recipes.js';
 import { PLANTS, plantStage, HARVEST_LABELS } from './data/plants.js';
 import { clamp } from './core/util.js';
+import { thoughtFor } from './data/thoughts.js';
 
 const SEAT_TYPES = ['sofa', 'armchair', 'knitChair', 'seat', 'diningTable'];
 
@@ -42,6 +43,7 @@ export class Actions {
       const high = cat.elev > 6;
       p.setActivity({ pose: high ? 'reach' : 'pet', car, ax: p.x - car.x, ay: FLOOR + 1, face: -side, duration: 3.2, fps: 5 });
       cat.pet();
+      g.think(thoughtFor('pet', g), 3500);
       if (Math.random() < 0.35) setTimeout(() => audio.play('mrrp', { gain: 0.5 }), 600);
     });
   }
@@ -71,6 +73,8 @@ export class Actions {
 
   run(id, car, p) {
     const g = this.game, pl = this.player, ui = this.ui, save = g.save;
+    const TH = { blanket: 'blanket', warm: 'warm', stoke: 'warm', knit: 'knit', paint: 'paint', sit: 'sit', bathe: 'bath', nap: 'nap', sleep: 'nap', sleepNight: 'nap', stars: 'stars', potWater: 'garden', waterAll: 'garden', drive: 'drive', consume: 'drink' };
+    if (TH[id]) setTimeout(() => { if (pl.activity) g.think(thoughtFor(TH[id], g)); }, 2500);
     const T = PROPS[p.type];
     switch (id) {
       case 'sit': return this.approach(car, p, () => { pl.setActivity(this.seatActivity(car, p, 'sit')); audio.play('cloth', { gain: 0.5 }); });

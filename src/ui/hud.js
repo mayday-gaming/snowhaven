@@ -24,23 +24,25 @@ export class UI {
 
   _build() {
     const g = this.game;
+    // in alto a sinistra: nome del vagone, ora e meteo in un'unica targhetta
+    this.carName = h('button.carname', { type: 'button', title: 'Scegli un vagone', onclick: (e) => { e.stopPropagation(); this.openCarList(); } });
     this.clock = h('div.clock', {}, h('span.time'), h('span.weather'));
-    const top = h('div.hud-top', {},
-      h('div.hud-left', {}, this.clock),
-      h('div.hud-right', {},
+    this.topLeft = h('div.hud-left', {}, this.carName, this.clock);
+    this.topRight = h('div.hud-right', {},
         btn('', () => P.openCustomize(g, g.player.car), { cls: 'iconbtn', icon: 'brush', title: 'Arreda il vagone' }),
         btn('', () => this.enterZen(), { cls: 'iconbtn', icon: 'leaf', title: 'Modalità Zen' }),
         btn('', () => this.openSettings('audio'), { cls: 'iconbtn', icon: 'sound', title: 'Audio' }),
-        btn('', () => this.openPause(), { cls: 'iconbtn', icon: 'menu', title: 'Menu' })));
-    this.carName = h('button.carname', { type: 'button', onclick: (e) => { e.stopPropagation(); this.openCarList(); } });
+        btn('', () => this.openPause(), { cls: 'iconbtn', icon: 'menu', title: 'Menu' }));
+    const top = h('div.hud-top', {}, this.topLeft, this.topRight);
     this.dots = h('div.dots');
     g.train.cars.forEach((c, i) => this.dots.append(h('button.dot', { type: 'button', title: c.name, 'aria-label': c.name, onclick: (e) => { e.stopPropagation(); g.goCarIndex(i); } })));
-    const nav = h('div.hud-bottom', {},
-      btn('', () => g.goCar(-1), { cls: 'iconbtn.ghost', icon: 'left', title: 'Vagone precedente' }),
-      h('div.carinfo', {}, this.carName, this.dots),
-      btn('', () => g.goCar(1), { cls: 'iconbtn.ghost', icon: 'right', title: 'Vagone successivo' }));
+    // in basso: solo pallini al centro e frecce agli angoli, fuori dal pavimento
+    this.prevBtn = btn('', () => g.goCar(-1), { cls: 'iconbtn.ghost.navl', icon: 'left', title: 'Vagone precedente' });
+    this.nextBtn = btn('', () => g.goCar(1), { cls: 'iconbtn.ghost.navr', icon: 'right', title: 'Vagone successivo' });
+    const nav = h('div.hud-bottom', {}, this.dots);
     this.nowPlaying = h('div.nowplaying');
-    this.hud.replaceChildren(top, nav, this.nowPlaying);
+    this.hud.replaceChildren(top, nav, this.prevBtn, this.nextBtn, this.nowPlaying);
+    this.dimTargets = [this.topLeft, this.topRight, this.dots, this.prevBtn, this.nextBtn, this.nowPlaying];
     this.editBar = document.getElementById('editbar');
     this.zenExit = document.getElementById('zenexit');
     this.zenExit.replaceChildren(btn('Esci dalla modalità Zen', () => this.exitZen(), { cls: 'btn.soft', icon: 'leaf' }));
@@ -62,7 +64,6 @@ export class UI {
       this._t = tstr;
       this.clock.firstChild.textContent = tstr;
       this.clock.lastChild.textContent = (WEATHERS[g.world.weatherId] || {}).label || '';
-      this.clock.prepend(this.clock.firstChild);
     }
     const car = g.player.car;
     if (car !== this.lastCar) {
@@ -72,6 +73,23 @@ export class UI {
       this.dots.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('on', i === idx));
       g.save.player.car = car.id;
     }
+    // i controlli si fanno da parte quando personaggio o gatto ci passano sotto
+    if (g.mode === 'play' && (this._dimT = (this._dimT || 0) + 1) % 6 === 0) {
+      const iy = g.train.iy || 0;
+      const rects = [];
+      const pp = g.player.headPos(g.camX, iy);
+      const a = g.toScreen(pp.x - 12, pp.y - 4), b = g.toScreen(pp.x + 12, iy + 100);
+      rects.push([a.x, a.y, b.x, b.y]);
+      const cr = g.cat.rect(g.camX, iy);
+      const c1 = g.toScreen(cr.x, cr.y), c2 = g.toScreen(cr.x + cr.w, cr.y + cr.h);
+      rects.push([c1.x, c1.y, c2.x, c2.y]);
+      for (const el of this.dimTargets) {
+        const r = el.getBoundingClientRect();
+        const hit = r.width > 0 && rects.some(([x0, y0, x1, y1]) => r.left < x1 + 6 && r.right > x0 - 6 && r.top < y1 + 6 && r.bottom > y0 - 6);
+        el.classList.toggle('dim', hit);
+      }
+    }
+    this._placeThought();
     // il fumetto segue l'oggetto
     if (this.bubble) {
       const { car: bc, prop } = this.bubble;
@@ -86,6 +104,27 @@ export class UI {
       this.zenHintT -= 1 / 60;
       if (this.zenHintT <= 0) this.zenExit.classList.remove('show');
     }
+  }
+
+  // ---------------- fumetto dei pensieri ----------------
+  think(text, ms) {
+    const el = this.thought || (this.thought = document.getElementById('thought'));
+    el.textContent = text;
+    el.classList.add('show');
+    this.thoughtUntil = performance.now() + ms;
+    this._placeThought();
+  }
+  _placeThought() {
+    const g = this.game, el = this.thought;
+    if (!el || !el.classList.contains('show')) return;
+    if (performance.now() > this.thoughtUntil || (!g.player.activity && g.mode !== 'zen' && performance.now() > this.thoughtUntil - 1500)) { el.classList.remove('show'); return; }
+    const hp = g.player.headPos(g.camX, g.train.iy || 0);
+    const p = g.toScreen(hp.x, hp.y);
+    const r = el.getBoundingClientRect();
+    const x = Math.max(8, Math.min(window.innerWidth - r.width - 8, p.x - r.width * 0.25));
+    const y = Math.max(8, p.y - r.height - 18);
+    el.style.transform = `translate(${x}px, ${y}px)`;
+    el.style.setProperty('--tail', `${Math.max(14, Math.min(r.width - 14, p.x - x))}px`);
   }
 
   // ---------------- fumetto delle azioni ----------------
@@ -137,9 +176,10 @@ export class UI {
     closePanel(true);
     if (g.edit) g.actions.endEdit();
     g.mode = 'zen';
-    g.zenCam = Math.max(0, g.camX + 10);
+    g.player.stopActivity();
+    g.zen.start();
     document.body.classList.add('zen');
-    toast('Modalità Zen. Tocca lo schermo per uscire.', 2600);
+    toast('Modalità Zen: goditi il viaggio. Tocca lo schermo per uscire.', 3000);
   }
   zenTap() {
     if (this.zenExit.classList.contains('show')) return;
@@ -150,6 +190,7 @@ export class UI {
     const g = this.game;
     this.zenExit.classList.remove('show');
     document.body.classList.remove('zen');
+    g.zen.stop();
     if (g.zenFromMenu) { g.zenFromMenu = false; this.backToMenu(); return; }
     g.mode = 'play';
   }
@@ -263,7 +304,7 @@ export class UI {
     this.hideMenu();
     g.zenFromMenu = true;
     g.mode = 'zen';
-    g.zenCam = Math.max(0, g.player.x - g.W / 2);
+    g.zen.start();
     document.body.classList.add('zen');
     toast('Modalità Zen. Tocca lo schermo per tornare al menu.', 2600);
   }

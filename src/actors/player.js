@@ -66,7 +66,7 @@ export class Player {
     if (this.target !== null) {
       const d = this.target - this.x;
       const dist = Math.abs(d);
-      const maxSp = dist > 260 ? 95 : 46;
+      const maxSp = this.calm ? 38 : dist > 260 ? 95 : 46;
       this.speed = Math.min(maxSp, this.speed + dt * 160);
       if (dist < 24) this.speed = Math.max(14, Math.min(this.speed, dist * 2.2));
       const step = Math.sign(d) * Math.min(dist, this.speed * dt);

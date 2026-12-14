@@ -16,6 +16,7 @@ import { CharacterSprites, CatSprites } from './actors/sprites.js';
 import { RECIPES } from './data/recipes.js';
 import { PLANTS, plantStage } from './data/plants.js';
 import { Actions } from './actions.js';
+import { ZenDirector } from './zen.js';
 import { closePanel, panelOpen, toast } from './ui/dom.js';
 
 export class Game {
@@ -33,6 +34,7 @@ export class Game {
     this.player = new Player(this, this.charSprites);
     this.cat = new Cat(this, this.catSprites);
     this.actions = new Actions(this);
+    this.zen = new ZenDirector(this);
     this.mode = 'menu'; // menu | play | zen
     this.camX = this.player.x - 200;
     this.menuCam = 0;
@@ -106,7 +108,14 @@ export class Game {
     this.canvas.style.height = ch + 'px';
     [this.buf, this.bctx] = makeCanvas(this.W, this.H);
     this.screen.imageSmoothingEnabled = false;
-    this.railY = this.H - Math.max(22, Math.round(this.H * 0.085));
+    // spazio riservato all'interfaccia in basso: il pavimento resta sempre sopra
+    let safeB = 0;
+    try {
+      const probe = document.getElementById('safeprobe');
+      if (probe) safeB = parseFloat(getComputedStyle(probe).paddingBottom) || 0;
+    } catch (e) { /* niente */ }
+    const reserve = ((safeB + 30) * dpr) / scale;
+    this.railY = this.H - Math.max(22, Math.round(this.H * 0.085), Math.round(reserve - 6));
     this.land.setLayout(this.W, this.H, this.railY);
     this._buildVignette();
   }
@@ -295,6 +304,7 @@ export class Game {
       const l = this.keys.a || this.keys.arrowleft, r = this.keys.d || this.keys.arrowright;
       if (l || r) { this.player.walkTo(this.player.x + (r ? 30 : -30)); }
     }
+    this.zen.update(dt);
     this.player.update(dt);
     this.cat.update(dt);
     this.precip.update(dt, this.W, this.H, this.world);
@@ -362,15 +372,6 @@ export class Game {
       this.camX = approach(this.camX, target, 2, dt);
       return;
     }
-    if (this.mode === 'zen') {
-      // deriva contemplativa lungo il treno, avanti e indietro
-      this.zenCam = (this.zenCam || 0) + dt * 7;
-      const span = this.train.length + 150 - W;
-      const k = this.zenCam % (span * 2);
-      target = (k < span ? k : span * 2 - k) - 10;
-      this.camX = approach(this.camX, target, 1.2, dt);
-      return;
-    }
     const p = this.player;
     const car = p.activity ? p.activity.car : p.car;
     const extra = car.def.loco ? 150 : 0;
@@ -380,7 +381,7 @@ export class Game {
       const px = p.activity ? car.x + p.activity.ax : p.x;
       target = clamp(px - W / 2, car.x - 20, car.x + cw + 20 - W);
     }
-    this.camX = approach(this.camX, target, this.camFast ? 6 : 3.2, dt);
+    this.camX = approach(this.camX, target, this.mode === 'zen' ? 1.4 : this.camFast ? 6 : 3.2, dt);
   }
 
   // ---------------- rendering ----------------
@@ -399,7 +400,7 @@ export class Game {
       drawActors: (c, iy) => {
         if (this.mode !== 'menu' || this.exteriorAlpha < 1) {
           this.cat.draw(c, camX, iy, this.t);
-          if (this.mode !== 'zen' || this.save.settings.zenShowPlayer) this.player.draw(c, camX, iy, this.t);
+          this.player.draw(c, camX, iy, this.t);
           this.actions.drawWorld(c, camX, iy);
         }
       },
@@ -460,6 +461,8 @@ export class Game {
   }
 
   notify(text, ms) { toast(text, ms); }
+
+  think(text, ms = 6500) { if (this.ui) this.ui.think(text, ms); }
 
   fadeTo(target, dur, cb) { this._fade = { from: this.fade || 0, to: target, t: 0, dur, cb }; }
 }
