@@ -13,14 +13,16 @@ Non occorrono installazione, librerie, asset esterni o un server per giocare.
 
 In alternativa, dalla cartella del repository esegui `python3 -m http.server 8000` e apri `http://localhost:8000`. L'audio parte dopo un'interazione con il menu.
 
-## Comandi
+## Comandi — v0.2
+
+Su smartphone e tablet il gioco si usa in **orizzontale**. In verticale appare una schermata che invita a ruotare il dispositivo. Il browser non viene forzato a cambiare orientamento.
 
 - **A / D** o **← / →**: cammina tra i vagoni.
 - **E / Spazio**: interagisci con l'oggetto vicino.
-- **Mouse / touch**: tocca un oggetto per raggiungerlo e interagire; i pulsanti dei vagoni permettono di scegliere una destinazione.
+- **Mouse / touch**: tocca un oggetto per interagire subito, oppure il pavimento per camminare. Scorri a destra o sinistra per cambiare vagone; usa le frecce o tocca il nome del vagone per scegliere una stanza.
 - **Esc**: chiudi un pannello, esci da Zen o torna al menu.
-- **Meteo / Luce**: cambia il paesaggio e il momento della giornata; nelle impostazioni si può riattivare il ciclo automatico.
-- **Audio**: mixer indipendente per musica originale procedurale, vento, neve, rotaie e stufa.
+- **Meteo / Luce** (nel menu ☰): cambia il paesaggio e il momento della giornata; nelle impostazioni si può riattivare il ciclo automatico.
+- **Audio** (nel menu ☰): mixer indipendente per musica originale procedurale, vento, neve, rotaie e stufa.
 - **Zen**: nasconde personaggio e interfaccia di gioco.
 
 ## Prima versione giocabile
@@ -35,7 +37,7 @@ Nessun danno, nemico, carburante, fame obbligatoria, perdita di progressi per in
 
 HTML, CSS, JavaScript, Canvas 2D e Web Audio API. Tutta la grafica è disegnata proceduralmente; l'audio è sintetizzato dal codice. Nessun asset di terzi.
 
-Questa è una prima versione, non una release completa. Le attività sono ancora semplici, la biblioteca è iniziale e il mixer usa effetti sintetici. Il salvataggio è locale; i link bibliografici richiedono internet. Il codice JavaScript è stato verificato sintatticamente e con un test simulato di DOM/Canvas; restano da verificare la resa grafica, audio e prestazioni su browser e dispositivi reali.
+Questa è una prima versione, non una release completa. Le attività sono ancora semplici, la biblioteca è iniziale e il mixer usa effetti sintetici. Il salvataggio è locale; i link bibliografici richiedono internet. Il codice JavaScript è stato verificato sintatticamente e con un test simulato di DOM/Canvas; la v0.2 ha superato anche un test simulato della navigazione e delle interazioni in formato landscape. Restano da verificare la resa grafica, audio e prestazioni su browser e dispositivi reali.
 
 ## Pubblicazione facoltativa
 
