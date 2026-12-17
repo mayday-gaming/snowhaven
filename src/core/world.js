@@ -4,17 +4,18 @@ import { clamp, lerp, mix, hex, smooth, hash } from './util.js';
 
 // Fotogrammi chiave del cielo: ora -> colori e luce ambiente
 const KEYS = [
-  { h: 0, top: '#070b22', bot: '#18234a', amb: [0.3, 0.36, 0.6], sun: 0 },
-  { h: 4.5, top: '#0b1030', bot: '#2a2c58', amb: [0.36, 0.38, 0.62], sun: 0 },
-  { h: 6, top: '#2b3a78', bot: '#d98f7e', amb: [0.72, 0.6, 0.68], sun: 0.2 },
-  { h: 7.2, top: '#5d8fcf', bot: '#f4c9a0', amb: [0.95, 0.86, 0.82], sun: 0.6 },
-  { h: 9, top: '#6aa1dc', bot: '#d8e8f5', amb: [1, 0.98, 0.97], sun: 1 },
-  { h: 13, top: '#5e98d8', bot: '#d3e6f6', amb: [1, 1, 1], sun: 1 },
-  { h: 15.8, top: '#6a8fcd', bot: '#f2dcbc', amb: [1, 0.94, 0.86], sun: 0.85 },
-  { h: 17, top: '#4c5596', bot: '#f29a68', amb: [0.96, 0.7, 0.6], sun: 0.45 },
-  { h: 18, top: '#2a2f68', bot: '#a06a8e', amb: [0.62, 0.52, 0.7], sun: 0.15 },
-  { h: 19.3, top: '#0f1640', bot: '#2d3568', amb: [0.38, 0.4, 0.64], sun: 0 },
-  { h: 24, top: '#070b22', bot: '#18234a', amb: [0.3, 0.36, 0.6], sun: 0 },
+  // tavolozza di Snowhaven: indaco profondo, rosa cipria, ambra
+  { h: 0, top: '#0d0a26', bot: '#2a1f4e', amb: [0.3, 0.3, 0.58], sun: 0 },
+  { h: 4.5, top: '#120e30', bot: '#3a2a5c', amb: [0.36, 0.34, 0.6], sun: 0 },
+  { h: 6, top: '#3a3478', bot: '#e8a0a0', amb: [0.74, 0.6, 0.7], sun: 0.2 },
+  { h: 7.2, top: '#7280c8', bot: '#f6cdb8', amb: [0.95, 0.85, 0.85], sun: 0.6 },
+  { h: 9, top: '#7f96d6', bot: '#e8e0ee', amb: [1, 0.97, 0.98], sun: 1 },
+  { h: 13, top: '#7a94d8', bot: '#e2e2f2', amb: [1, 0.99, 1], sun: 1 },
+  { h: 15.8, top: '#7a84c8', bot: '#f2d8cc', amb: [1, 0.92, 0.9], sun: 0.85 },
+  { h: 17, top: '#5a4c96', bot: '#f2a08c', amb: [0.96, 0.7, 0.66], sun: 0.45 },
+  { h: 18, top: '#2e2466', bot: '#b0708e', amb: [0.62, 0.5, 0.7], sun: 0.15 },
+  { h: 19.3, top: '#15103e', bot: '#3c2c64', amb: [0.38, 0.36, 0.64], sun: 0 },
+  { h: 24, top: '#0d0a26', bot: '#2a1f4e', amb: [0.3, 0.3, 0.58], sun: 0 },
 ];
 
 // Parametri meteo di riferimento (interpolati con calma)
@@ -104,7 +105,8 @@ export class World {
     for (const key of Object.keys(this.target)) if (typeof this.target[key] === 'number') this.w[key] = lerp(this.w[key], this.target[key], k);
 
     // velocità e viaggio
-    this.speed = lerp(this.speed, this.speedTarget, 1 - Math.exp(-dt * 0.5));
+    if (this.speedOverride !== null && this.speedOverride !== undefined) this.speed = this.speedOverride;
+    else this.speed = lerp(this.speed, this.speedTarget, 1 - Math.exp(-dt * 0.5));
     this.travel += this.speed * 34 * dt; // pixel logici al secondo
     this.save.world.travel = this.travel;
     this.save.world.speed = this.speedTarget;

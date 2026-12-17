@@ -9,7 +9,7 @@ import { COUNTRY_INFO } from '../data/countries.js';
 const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 function allArticles(g) {
-  const custom = g.save.library.custom.map((c) => ({ ...c, cat: 'miei', custom: true }));
+  const custom = g.save.library.custom.map((c) => ({ ...c, cat: c.cat || 'miei', custom: true, gift: c.cat === 'doni' }));
   return [...ARTICLES, ...custom];
 }
 
@@ -23,7 +23,7 @@ export function openLibrary(g, start) {
   const readCount = () => Object.keys(L.read).filter((id) => ARTICLES.some((a) => a.id === id)).length;
 
   const renderSide = () => {
-    const cats = [...CATEGORIES, { id: 'miei', label: 'I miei volumi' }];
+    const cats = [...CATEGORIES, { id: 'doni', label: 'Doni dei viaggiatori' }, { id: 'miei', label: 'I miei volumi' }];
     side.replaceChildren(
       h('div.searchwrap', {}, icon('search', 16), search),
       h('button.cat' + (mode.kind === 'home' ? '.on' : ''), { type: 'button', onclick: (e) => { e.stopPropagation(); show({ kind: 'home' }); } }, 'Ingresso'),
@@ -34,7 +34,7 @@ export function openLibrary(g, start) {
   };
 
   const card = (a) => h('button.artcard' + (L.read[a.id] ? '.read' : ''), { type: 'button', onclick: (e) => { e.stopPropagation(); show({ kind: 'read', id: a.id }); } },
-    h('span.artcat', {}, (CATEGORIES.find((c) => c.id === a.cat) || { label: 'I miei volumi' }).label),
+    h('span.artcat', {}, (CATEGORIES.find((c) => c.id === a.cat) || { label: a.cat === 'doni' ? 'Doni dei viaggiatori' : 'I miei volumi' }).label),
     h('strong', {}, a.title), a.sub ? h('small', {}, a.sub) : null,
     L.bookmarks[a.id] ? h('span.bm', {}, icon('bookmark', 14)) : null);
 
@@ -59,7 +59,7 @@ export function openLibrary(g, start) {
     } else if (m.kind === 'cat') {
       const list = arts.filter((a) => a.cat === m.cat);
       const c = CATEGORIES.find((x) => x.id === m.cat);
-      main.replaceChildren(h('h3.serif', {}, c ? c.label : 'I miei volumi'), c ? h('p.note', {}, c.desc) : h('p.note', {}, 'Volumi scritti a bordo o aggiunti da te. La collezione cresce con te.'),
+      main.replaceChildren(h('h3.serif', {}, c ? c.label : m.cat === 'doni' ? 'Doni dei viaggiatori' : 'I miei volumi'), c ? h('p.note', {}, c.desc) : h('p.note', {}, m.cat === 'doni' ? (list.length ? 'Libri e quaderni lasciati da chi è passato su questo treno.' : 'Ancora nessuno. Alcuni viaggiatori, scendendo, lasciano un libro.') : 'Volumi scritti a bordo o aggiunti da te. La collezione cresce con te.'),
         h('div.artlist', {}, ...list.map(card)),
         m.cat === 'miei' ? h('div.row', {}, btn('Scrivi un volume', () => show({ kind: 'write' }), { cls: 'btn.primary', icon: 'pen' }), btn('Aggiungi da un file di testo', () => importText(), { cls: 'btn.soft', icon: 'plus' })) : null);
     } else if (m.kind === 'bookmarks') {
@@ -79,6 +79,7 @@ export function openLibrary(g, start) {
       const a = arts.find((x) => x.id === m.id);
       if (!a) return show({ kind: 'home' });
       L.last = a.id;
+      g.journey.event('read');
       audio.play('page', { gain: 0.8 });
       g.save.stats.pages++;
       const bm = h('button.iconbtn' + (L.bookmarks[a.id] ? '.on' : ''), { type: 'button', title: 'Segnalibro', 'aria-label': 'Segnalibro', onclick: (e) => { e.stopPropagation(); if (L.bookmarks[a.id]) delete L.bookmarks[a.id]; else L.bookmarks[a.id] = Date.now(); bm.classList.toggle('on'); audio.play('page', { gain: 0.4, rate: 1.4 }); } }, icon('bookmark', 18));
@@ -86,11 +87,11 @@ export function openLibrary(g, start) {
       const pos = idx.indexOf(a);
       const prev = idx[pos - 1], next = idx[pos + 1];
       const article = h('article.reader', {},
-        h('header', {}, h('span.artcat', {}, (CATEGORIES.find((c) => c.id === a.cat) || { label: 'I miei volumi' }).label), h('div.row.space', {}, h('h3.serif', {}, a.title), bm)),
+        h('header', {}, h('span.artcat', {}, (CATEGORIES.find((c) => c.id === a.cat) || { label: a.cat === 'doni' ? 'Doni dei viaggiatori' : 'I miei volumi' }).label), h('div.row.space', {}, h('h3.serif', {}, a.title), bm)),
         a.sub ? h('p.lead', {}, a.sub) : null,
         ...(a.body || []).map((p) => (p.startsWith('## ') ? h('h4', {}, p.slice(3)) : h('p', {}, p))),
         a.refs && a.refs.length ? h('footer', {}, h('h4', {}, 'Per approfondire'), h('ul', {}, ...a.refs.map((r) => h('li', {}, r)))) : null,
-        a.custom ? h('div.row', {}, h('span.note', {}, `Scritto a bordo il ${new Date(a.createdAt).toLocaleDateString('it-IT')}`), btn('Modifica', () => show({ kind: 'write', id: a.id }), { cls: 'btn.soft', icon: 'pen' })) : null,
+        a.gift ? h('p.note', {}, `Dono di ${a.by}, lasciato nella vetrina della carrozza degli ospiti.`) : a.custom ? h('div.row', {}, h('span.note', {}, `Scritto a bordo il ${new Date(a.createdAt).toLocaleDateString('it-IT')}`), btn('Modifica', () => show({ kind: 'write', id: a.id }), { cls: 'btn.soft', icon: 'pen' })) : null,
         h('nav.row.space', {},
           prev ? btn(prev.title, () => show({ kind: 'read', id: prev.id }), { cls: 'btn.link', icon: 'left' }) : h('span'),
           next ? btn(next.title, () => show({ kind: 'read', id: next.id }), { cls: 'btn.link', icon: 'right' }) : h('span')));

@@ -137,7 +137,13 @@ class AudioEngine {
     og.setValueAtTime(og.value, c.currentTime);
     og.linearRampToValueAtTime(0, c.currentTime + fade);
     setTimeout(() => { if (old !== this.musicEls[this.activeEl]) old.pause(); }, fade * 1000 + 100);
-    this.trackIndex = index !== null ? index : (this.trackIndex + 1) % TRACKS.length;
+    if (index !== null) this.trackIndex = index;
+    else {
+      // solo i brani già arrivati a bordo
+      let i = this.trackIndex;
+      for (let k = 0; k < TRACKS.length; k++) { i = (i + 1) % TRACKS.length; if (!this.locked || !this.locked.has(i)) break; }
+      this.trackIndex = i;
+    }
     this.activeEl = 1 - this.activeEl;
     const el = this.musicEls[this.activeEl];
     el.src = this._url(this.trackIndex);

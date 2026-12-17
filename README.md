@@ -30,25 +30,30 @@ Serve un piccolo server locale perché il gioco usa i moduli ES. Per pubblicarlo
 | Mixer audio | icona altoparlante | `M` |
 | Menu / chiudi | icona menu | `Esc` |
 
+## L'idea
+
+Sei il custode di Snowhaven, un treno-rifugio che attraversa la tormenta. Ogni pochi minuti il treno rallenta davanti a una piccola stazione sepolta dalla neve. A volte, sul binario, qualcuno aspetta.
+
+Otto viaggiatori (una cartografa, un violoncellista, una fornaia, una studentessa di astronomia, un postino, una pittrice, un guardiano del faro, un uomo silenzioso) salgono, si siedono, vivono a bordo per conto loro e pensano ad alta voce. Se ti siedi con loro raccontano la loro storia in tre capitoli; offrire qualcosa di caldo li fa aprire. Ognuno ha un desiderio gentile (vedere l'aurora, riascoltare una canzone, assaggiare il tuo pane…). Quando scendono lasciano un dono nella vetrina: un brano per la radio, un libro per la biblioteca, una ricetta, dei semi. Più tardi, qualcuno torna a trovarti. Nessun timer: chi aspetta, aspetta per sempre.
+
 ## Il treno
 
-Nove vagoni, tutti esplorabili e interattivi:
+Sei vagoni, vicini e ricchi di dettagli:
 
-- **Vagone panoramico**: vetrate e lucernari, poltrone, coperte, cannocchiale per le costellazioni.
-- **Camera da letto**: dormire fino al mattino o alla sera (il tempo scorre davvero), diario personale, guardaroba.
-- **Bagno**: vasca da riempire, vapore, schiuma, candele, specchio che si appanna.
-- **Atelier creativo**: pittura pixel su tela (i quadri si appendono nei vagoni), lavoro a maglia (sciarpe, plaid, cuscini), decorazioni di carta e cera.
-- **Salotto**: stufa da attizzare, divano, coperta, radio d'epoca che cambia brano, libreria.
-- **Cucina**: dodici ricette preparate passo per passo (bollitore, pentola, forno), da servire sui tavoli di ogni vagone.
-- **Serra**: dodici piante che crescono col tempo reale, anche a gioco chiuso, e non appassiscono mai; il raccolto finisce nelle ricette.
-- **Biblioteca del mondo**: 40 voci originali in 10 sale (astronomia, storia, geografia, natura, filosofia, scienza, arte, letteratura, tecnologia, culture del mondo), ricerca, segnalibri, mappamondo interattivo con schede dei paesi, volumi scritti o importati dal giocatore.
-- **Locomotiva**: velocità, fischio, luci, livrea, percorso (foreste, montagne, laghi, villaggi), meteo e scorrere del tempo.
+- **Carrozza degli ospiti**: le panche dei viaggiatori, la vetrina dei ricordi, la tua cuccetta con il diario.
+- **Salotto**: stufa, divano, radio con timer di studio e di buonanotte, angolo per pittura, maglia e decorazioni.
+- **Cucina**: ricette passo per passo, da servire o da offrire ai viaggiatori.
+- **Serra**: piante che crescono col tempo reale e non appassiscono mai.
+- **Biblioteca del mondo**: 40 voci originali, i libri donati dai viaggiatori, i tuoi volumi, il mappamondo.
+- **Locomotiva**: comandi, fischio, vista panoramica e cannocchiale.
 
-Ogni vagone si arreda: colori e motivi delle pareti, legno, tessuti, tappeti, tende, calore e intensità della luce, lucine, mobili e decorazioni da spostare trascinandoli.
+Ogni vagone si arreda: colori, tessuti, luci, mobili e decorazioni.
+
+La **modalità Zen** nasconde l'interfaccia: il custode vive da solo tra i vagoni, legge, sferruzza, cucina, fa compagnia ai viaggiatori, mentre i fumetti raccontano cosa pensa.
 
 ## Audio
 
-- Sei brani lofi strumentali originali (pianoforte a feltro, Rhodes, basso caldo, batteria morbida, fruscio di vinile, wow & flutter), generati e mixati da `tools/music/lofi.c` e normalizzati a −16 LUFS. Si rigenerano con `tools/music/build.sh` (servono `gcc` e `ffmpeg`).
+- Sei brani lofi strumentali originali (tre arrivano a bordo con i viaggiatori) (pianoforte a feltro, Rhodes, basso caldo, batteria morbida, fruscio di vinile, wow & flutter), generati e mixati da `tools/music/lofi.c` e normalizzati a −16 LUFS. Si rigenerano con `tools/music/build.sh` (servono `gcc` e `ffmpeg`).
 - Ambiente sintetizzato in tempo reale con la Web Audio API: vento, neve sui vetri, pioggia ghiacciata, rotaie sincronizzate con i giunti, crepitio della stufa, scricchiolii del legno, passi, fusa, pagine, bollitore.
 - Mixer con volumi indipendenti; la musica resta sempre sopra l'ambiente. L'audio parte al primo tocco, come richiesto da Safari e Chrome su mobile.
 
@@ -60,6 +65,8 @@ src/
   main.js            avvio
   game.js            ciclo, rendering, telecamera, input
   actions.js         interazioni con oggetti, gatto, arredamento
+  journey.js         fermate, stazioni, viaggiatori, desideri e doni
+  zen.js             vita autonoma del custode in modalità Zen
   core/              audio, mondo (orologio, meteo, tavolozze), salvataggio, utilità
   render/            cielo, paesaggio a parallasse, neve
   train/             vagoni, arredi in pixel art, illuminazione, vetri

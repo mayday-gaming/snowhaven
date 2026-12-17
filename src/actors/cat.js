@@ -5,18 +5,18 @@ import { audio } from '../core/audio.js';
 import { FLOOR } from '../train/draw.js';
 
 const SPOTS = [
-  { car: 'salotto', x: 138, y: 0, pose: 'sleep', w: 4, warm: true },
-  { car: 'salotto', x: 232, y: -13, pose: 'sleep', w: 3 },
-  { car: 'salotto', x: 52, y: -36, pose: 'watch', w: 3 },
-  { car: 'camera', x: 142, y: -18, pose: 'sleep', w: 3, night: true },
-  { car: 'panoramico', x: 100, y: -24, pose: 'watch', w: 4 },
-  { car: 'panoramico', x: 232, y: -24, pose: 'watch', w: 2 },
+  { car: 'salotto', x: 126, y: 0, pose: 'sleep', w: 4, warm: true },
+  { car: 'salotto', x: 222, y: -13, pose: 'sleep', w: 3 },
+  { car: 'salotto', x: 50, y: -36, pose: 'watch', w: 3 },
+  { car: 'salotto', x: 362, y: 0, pose: 'groom', w: 2 },
+  { car: 'ospiti', x: 330, y: -18, pose: 'sleep', w: 3, night: true },
+  { car: 'ospiti', x: 157, y: -36, pose: 'watch', w: 3 },
   { car: 'cucina', x: 296, y: 0, pose: 'sit', w: 1 },
   { car: 'biblioteca', x: 236, y: -20, pose: 'sleep', w: 2 },
   { car: 'biblioteca', x: 166, y: 0, pose: 'groom', w: 1 },
-  { car: 'atelier', x: 150, y: 0, pose: 'groom', w: 2 },
   { car: 'serra', x: 148, y: 0, pose: 'sit', w: 2 },
-  { car: 'locomotiva', x: 56, y: 0, pose: 'sleep', w: 2, warm: true },
+  { car: 'locomotiva', x: 50, y: 0, pose: 'sleep', w: 2, warm: true },
+  { car: 'locomotiva', x: 190, y: -34, pose: 'watch', w: 3 },
 ];
 
 export class Cat {

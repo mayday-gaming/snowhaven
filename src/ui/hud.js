@@ -63,7 +63,9 @@ export class UI {
     if (this._t !== tstr) {
       this._t = tstr;
       this.clock.firstChild.textContent = tstr;
-      this.clock.lastChild.textContent = (WEATHERS[g.world.weatherId] || {}).label || '';
+      const rt = g.radioTimer;
+      const left = rt ? Math.max(0, Math.ceil((rt.endsAt - Date.now()) / 60000)) : 0;
+      this.clock.lastChild.textContent = ((WEATHERS[g.world.weatherId] || {}).label || '') + (rt ? ` · ${rt.kind === 'study' ? 'studio' : 'buonanotte'} ${left} min` : '');
     }
     const car = g.player.car;
     if (car !== this.lastCar) {
@@ -89,11 +91,13 @@ export class UI {
         el.classList.toggle('dim', hit);
       }
     }
-    this._placeThought();
+    this._placeThoughts();
     // il fumetto segue l'oggetto
     if (this.bubble) {
-      const { car: bc, prop } = this.bubble;
-      const pos = g.propScreenPos(bc, prop);
+      const { car: bc, prop, actor } = this.bubble;
+      let pos;
+      if (actor) { const hp = actor.headPos(g.camX, g.train.iy || 0); pos = g.toScreen(hp.x, hp.y - 2); }
+      else pos = g.propScreenPos(bc, prop);
       const el = this.bubble.el;
       const r = el.getBoundingClientRect();
       const x = Math.max(8 + r.width / 2, Math.min(window.innerWidth - 8 - r.width / 2, pos.x));
@@ -106,26 +110,100 @@ export class UI {
     }
   }
 
-  // ---------------- fumetto dei pensieri ----------------
-  think(text, ms) {
-    const el = this.thought || (this.thought = document.getElementById('thought'));
-    el.textContent = text;
-    el.classList.add('show');
-    this.thoughtUntil = performance.now() + ms;
-    this._placeThought();
+  // ---------------- fumetti dei pensieri (personaggio e viaggiatori) ----------------
+  think(text, ms, actor) {
+    this.thoughts = this.thoughts || new Map();
+    let t = this.thoughts.get(actor);
+    if (!t) {
+      const el = h('div.thought' + (actor && actor.npc ? '.npc' : ''), { 'aria-live': 'polite' });
+      document.body.append(el);
+      t = { el, until: 0 };
+      this.thoughts.set(actor, t);
+    }
+    t.el.textContent = (actor && actor.npc ? '' : '') + text;
+    if (actor && actor.npc) t.el.prepend(h('b', {}, actor.def.name + ' '));
+    t.el.classList.add('show');
+    t.until = performance.now() + ms;
+    this._placeThoughts();
   }
-  _placeThought() {
-    const g = this.game, el = this.thought;
-    if (!el || !el.classList.contains('show')) return;
-    if (performance.now() > this.thoughtUntil || (!g.player.activity && g.mode !== 'zen' && performance.now() > this.thoughtUntil - 1500)) { el.classList.remove('show'); return; }
-    const hp = g.player.headPos(g.camX, g.train.iy || 0);
-    const p = g.toScreen(hp.x, hp.y);
-    const r = el.getBoundingClientRect();
-    const x = Math.max(8, Math.min(window.innerWidth - r.width - 8, p.x - r.width * 0.25));
-    const y = Math.max(8, p.y - r.height - 18);
-    el.style.transform = `translate(${x}px, ${y}px)`;
-    el.style.setProperty('--tail', `${Math.max(14, Math.min(r.width - 14, p.x - x))}px`);
+  _placeThoughts() {
+    if (!this.thoughts) return;
+    const g = this.game, now = performance.now();
+    const iy = g.train.iy || 0;
+    for (const [actor, t] of this.thoughts) {
+      const el = t.el;
+      if (!el.classList.contains('show')) continue;
+      const gone = actor.gone && !g.journey.left.some((f) => f.p === actor);
+      const playerIdle = actor === g.player && !g.player.activity && g.mode !== 'zen' && now > t.until - 1500;
+      if (now > t.until || gone || playerIdle || this.dialogueWith === actor || g.mode === 'menu') { el.classList.remove('show'); continue; }
+      const hp = actor.headPos(g.camX, iy);
+      const p = g.toScreen(hp.x, hp.y);
+      const r = el.getBoundingClientRect();
+      const x = Math.max(8, Math.min(window.innerWidth - r.width - 8, p.x - r.width * 0.25));
+      const y = Math.max(8, p.y - r.height - 18);
+      el.style.transform = `translate(${x}px, ${y}px)`;
+      el.style.setProperty('--tail', `${Math.max(14, Math.min(r.width - 14, p.x - x))}px`);
+    }
   }
+
+  // ---------------- dialogo con un viaggiatore ----------------
+  openDialogue(p, lines, onDone) {
+    const g = this.game;
+    this.hideBubble();
+    const box = document.getElementById('dialogue');
+    const portrait = h('canvas.portrait', { width: 16, height: 16 });
+    const px = portrait.getContext('2d');
+    px.imageSmoothingEnabled = false;
+    px.drawImage(p.sprites.get('stand', 0), 4, 0, 18, 18, -1, -1, 18, 18);
+    const nameEl = h('div.dname', {}, h('strong', {}, p.def.name), h('span', {}, p.def.role));
+    const text = h('p.dtext');
+    const next = h('span.dnext', {}, 'tocca per continuare');
+    box.replaceChildren(portrait, h('div.dbody', {}, nameEl, text, next));
+    box.classList.add('show');
+    this.dialogueWith = p;
+    let i = 0, typing = null;
+    const show = () => {
+      const raw = lines[i];
+      const mine = raw.startsWith('>');
+      const str = mine ? raw.slice(1).trim() : raw;
+      text.classList.toggle('mine', mine);
+      nameEl.style.opacity = mine ? 0.45 : 1;
+      text.textContent = '';
+      let k = 0;
+      clearInterval(typing);
+      typing = setInterval(() => {
+        k += 2;
+        text.textContent = (mine ? 'Tu: ' : '') + str.slice(0, k);
+        if (k >= str.length) { clearInterval(typing); typing = null; }
+      }, 28);
+      next.textContent = i < lines.length - 1 ? 'tocca per continuare' : 'tocca per chiudere';
+      if (!mine) audio.play('mrrp', { gain: 0.12, rate: 1.6 + Math.random() * 0.4 });
+    };
+    const advance = (e) => {
+      e && e.stopPropagation();
+      if (typing) { clearInterval(typing); typing = null; const raw = lines[i]; text.textContent = raw.startsWith('>') ? 'Tu: ' + raw.slice(1).trim() : raw; return; }
+      i++;
+      if (i >= lines.length) { close(); return; }
+      audio.play('page', { gain: 0.25, rate: 1.3 });
+      show();
+    };
+    const close = () => {
+      box.classList.remove('show');
+      box.removeEventListener('click', advance);
+      document.removeEventListener('keydown', key, true);
+      this.dialogueWith = null;
+      if (onDone) onDone();
+    };
+    const key = (e) => { if (e.key === ' ' || e.key === 'Enter' || e.key.toLowerCase() === 'e') { e.preventDefault(); e.stopPropagation(); advance(); } if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    box.addEventListener('click', advance);
+    document.addEventListener('keydown', key, true);
+    void g;
+    show();
+  }
+
+  openOffer(p) { P.openOffer(this.game, p); }
+  openRadioTimer() { P.openRadioTimer(this.game); }
+  openAlbum() { P.openAlbum(this.game); }
 
   // ---------------- fumetto delle azioni ----------------
   showBubble(car, prop, title, acts, onPick) {
@@ -137,6 +215,10 @@ export class UI {
     this.bubble = { el, car, prop };
     requestAnimationFrame(() => el.classList.add('show'));
     audio.play('tick', { gain: 0.5, rate: 1.3 });
+  }
+  showActorBubble(actor, title, acts, onPick) {
+    this.showBubble(null, null, title, acts, onPick);
+    this.bubble.actor = actor;
   }
   hideBubble() { if (this.bubble) { this.bubble.el.remove(); this.bubble = null; } }
   bubbleOpen() { return !!this.bubble; }
@@ -251,7 +333,7 @@ export class UI {
       h('h1.title', {}, 'Snowhaven'),
       h('p.subtitle', {}, 'An endless winter. A home forever.'),
       h('nav.menu-items', {}, ...items),
-      h('p.menu-foot', {}, canContinue ? `In viaggio da ${P.formatDuration(g.save.playSeconds)}` : 'Nessun nemico. Nessuna fretta. Solo casa.')));
+      h('p.menu-foot', {}, canContinue ? `In viaggio da ${P.formatDuration(g.save.playSeconds)}` : 'Un treno-rifugio nella tormenta. Nessuna fretta.')));
     m.classList.add('show');
     setTimeout(() => { const f = m.querySelector('button:not([disabled])'); if (f && matchMedia('(pointer: fine)').matches) f.focus({ preventScroll: true }); }, 400);
   }
@@ -292,11 +374,24 @@ export class UI {
     g.awayMs = 0;
     setTimeout(() => {
       if (first) {
-        toast('Benvenuto a bordo. Tocca un oggetto per usarlo, scorri per cambiare vagone.', 5200);
+        this.showIntro(() => toast('Tocca un oggetto per usarlo, scorri per cambiare vagone.', 5200));
       } else if (away > 6 * 3600 * 1000) {
         toast(`Bentornato. ${g.save.cat.name} ti aspettava accanto alla stufa, e in serra qualcosa è cresciuto.`, 5200);
       } else toast('Bentornato a casa.', 2600);
     }, 1700);
+  }
+
+  showIntro(done) {
+    const lines = [
+      'Sei il custode di Snowhaven, un treno che attraversa un inverno senza fine.',
+      'Fuori può esserci qualsiasi tormenta. Dentro, la stufa è sempre accesa e il gatto dorme sul tappeto.',
+      'Ogni tanto il treno si ferma in piccole stazioni sepolte dalla neve. A volte, sul binario, qualcuno aspetta.',
+      'Accoglilo, se ti va. Qui nessuno ha fretta.',
+    ];
+    const el = h('div', { id: 'intro', role: 'dialog', 'aria-label': 'Introduzione' }, h('div.intro-inner', {}, ...lines.map((l, i) => h('p', { style: { animationDelay: (0.4 + i * 1.6) + 's' } }, l)), h('span.tap', { style: { animationDelay: (0.4 + lines.length * 1.6) + 's' } }, 'Tocca per salire a bordo')));
+    document.body.append(el);
+    const close = () => { el.classList.add('out'); setTimeout(() => { el.remove(); done && done(); }, 900); el.removeEventListener('click', close); };
+    setTimeout(() => el.addEventListener('click', close), 1200);
   }
 
   menuZen() {

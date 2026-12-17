@@ -40,7 +40,7 @@ export class ZenDirector {
       for (const p of car.props) {
         switch (p.type) {
           case 'sofa': add('blanket', car, p, night ? 3 : 2); add('drink', car, p, 2); break;
-          case 'armchair': add(p.read ? 'read' : 'sit', car, p, p.read ? 3 : 1.5); if (car.id === 'panoramico') add('watch', car, p, 3); break;
+          case 'armchair': add(p.read ? 'read' : 'sit', car, p, p.read ? 3 : 1.5); if (car.id === 'locomotiva') add('watch', car, p, 3); break;
           case 'knitChair': add('knit', car, p, 2.5); break;
           case 'stove': case 'firebox': add('warm', car, p, night ? 2.5 : 1.2); break;
           case 'easel': add('paint', car, p, 2); break;
@@ -58,6 +58,12 @@ export class ZenDirector {
       }
     }
     add('pet', null, null, 1.8);
+    // compagnia ai viaggiatori seduti
+    for (const q of g.journey.passengers) {
+      if (q.mode !== 'seat' || q.boarding || q.leaving) continue;
+      const st = g.journey.seatOf(q.rec);
+      out.push({ kind: 'company', car: st.car, p: st.prop, w: 3.5, q });
+    }
     // un po' di varietà: meno probabile ripetere la stessa cosa o lo stesso vagone
     for (const o of out) {
       if (o.kind === this.lastKind) o.w *= 0.15;
@@ -142,6 +148,10 @@ export class ZenDirector {
       case 'stars': return A.approach(car, p, () => stand('reach', { fps: 1, face: 1, duration: rnd(20, 35) }));
       case 'browse': return A.approach(car, p, () => { audio.play('page', { gain: 0.5 }); stand('reach', { fps: 1, duration: rnd(8, 14) }); });
       case 'radio': return A.approach(car, p, () => { audio.play('tune', { gain: 0.4 }); if (g.save.settings.musicOn) audio.nextTrack(3); stand('reach', { duration: 2 }); });
+      case 'company': return A.approach(car, p, () => {
+        seat('sit', { fps: 1, face: -1, duration: rnd(40, 80) });
+        setTimeout(() => { if (o.q && !o.q.gone) g.think(o.q.def.smalltalk[Math.floor(Math.random() * o.q.def.smalltalk.length)], 6000, o.q); }, 3000);
+      });
       case 'pet': {
         const cat = g.cat;
         const side = pl.x < cat.x ? -1 : 1;

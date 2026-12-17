@@ -197,6 +197,7 @@ T.radio = {
   actions: (p, game) => [
     { id: 'radioNext', label: 'Cambia brano' },
     { id: 'radioToggle', label: game.save.settings.musicOn ? 'Spegni la radio' : 'Accendi la radio' },
+    { id: 'radioTimer', label: 'Timer di studio o buonanotte' },
     { id: 'mixer', label: 'Mixer audio' },
   ],
 };
@@ -389,6 +390,60 @@ T.fairy = {
     for (let x = p.x0 + 6; x <= p.x1; x += 24) out.push({ x, y: (p.y || 6) + 6, r: 18, col: 'fairy', a: 0.55 });
     return out;
   },
+};
+
+// ---------------- Carrozza degli ospiti ----------------
+T.bench = {
+  label: 'Panca dei viaggiatori', w: 44, h: 34,
+  draw(ctx, p, th) {
+    const x = p.x - 22, y = FLOOR, w = th.wood, f = th.fabric;
+    R(ctx, x + 2, y - 4, 3, 4, w.dd); R(ctx, x + 39, y - 4, 3, 4, w.dd);
+    box(ctx, x, y - 36, 44, 4, w); // poggiatesta
+    box(ctx, x + 2, y - 33, 40, 20, f); // schienale imbottito
+    for (let i = x + 4; i < x + 40; i += 6) R(ctx, i, y - 31, 1, 16, f.d);
+    R(ctx, x + 3, y - 32, 38, 1, f.ll);
+    box(ctx, x + 1, y - 14, 42, 9, f);
+    R(ctx, x + 2, y - 13, 40, 1, f.ll);
+    box(ctx, x, y - 6, 44, 3, w);
+    // portabagagli
+    R(ctx, x - 1, y - 52, 46, 2, '#8a7a60'); for (let i = x; i < x + 44; i += 4) R(ctx, i, y - 50, 1, 3, '#8a7a60');
+  },
+  actions: () => [{ id: 'sit', label: 'Siediti' }],
+  seat: { dx: 10, dy: -12 },
+};
+
+T.keepsakes = {
+  label: 'Vetrina dei ricordi', w: 46, h: 42, wall: true,
+  draw(ctx, p, th, game) {
+    const x = p.x - 23, y = p.y, w = th.wood;
+    box(ctx, x - 1, y - 1, 48, 44, ramp('#c8a050'));
+    box(ctx, x, y, 46, 42, w);
+    R(ctx, x + 2, y + 2, 42, 38, '#5a4250');
+    R(ctx, x + 2, y + 2, 42, 3, '#7a5a60');
+    const gifts = (game && game.save.travelers && game.save.travelers.gifts) || [];
+    for (let s2 = 0; s2 < 3; s2++) {
+      const sy = y + 13 + s2 * 12;
+      R(ctx, x + 2, sy, 42, 2, w.b); R(ctx, x + 2, sy, 42, 1, w.l);
+      for (let k = 0; k < 4; k++) {
+        const gi = s2 * 4 + k;
+        const gx = x + 5 + k * 10;
+        const g = gifts[gi];
+        if (!g) { R(ctx, gx + 2, sy - 2, 4, 1, 'rgba(255,255,255,0.08)'); continue; }
+        const c = ramp(g.color || '#c8a050');
+        if (g.kind === 'song') { circle(ctx, gx + 3, sy - 5, 4, '#1a1418'); circle(ctx, gx + 3, sy - 5, 1, c.b); }
+        else if (g.kind === 'book') { R(ctx, gx, sy - 9, 3, 9, c.b); R(ctx, gx + 3, sy - 8, 3, 8, c.d); R(ctx, gx, sy - 9, 3, 1, c.ll); }
+        else if (g.kind === 'seed') { R(ctx, gx + 1, sy - 4, 6, 4, '#a85a3a'); R(ctx, gx + 3, sy - 8, 1, 4, '#5a9a4a'); R(ctx, gx + 2, sy - 8, 3, 1, '#7ac06a'); }
+        else if (g.kind === 'recipe') { R(ctx, gx, sy - 7, 7, 7, '#f2ead6'); R(ctx, gx + 1, sy - 5, 5, 1, c.b); R(ctx, gx + 1, sy - 3, 4, 1, '#b8a888'); }
+        else { R(ctx, gx, sy - 8, 7, 8, c.d); R(ctx, gx + 1, sy - 7, 5, 6, c.l); }
+      }
+    }
+    // vetro
+    R(ctx, x + 4, y + 4, 1, 32, 'rgba(255,255,255,0.18)');
+    R(ctx, x + 8, y + 4, 1, 10, 'rgba(255,255,255,0.12)');
+    R(ctx, x + 22, y + 3, 1, 37, w.d);
+  },
+  lights: (p) => [{ x: p.x, y: p.y + 6, r: 26, col: 'candle', a: 0.6 }],
+  actions: () => [{ id: 'memories', label: 'Album dei viaggiatori' }],
 };
 
 // ---------------- Camera da letto ----------------
@@ -861,7 +916,7 @@ T.knitChair = {
     box(ctx, x, y - 8, 12, 8, ramp('#b8905a'));
     circle(ctx, x + 3, y - 9, 2, '#d84a4a'); circle(ctx, x + 8, y - 9, 2, '#6a9ad8'); circle(ctx, x + 6, y - 11, 2, '#e8c86a');
   },
-  actions: () => [{ id: 'knit', label: 'Lavora a maglia' }],
+  actions: () => [{ id: 'knit', label: 'Lavora a maglia' }, { id: 'craft', label: 'Crea decorazioni' }],
   seat: { dx: 0, dy: -11 },
 };
 

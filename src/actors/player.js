@@ -22,9 +22,9 @@ export class Player {
 
   get car() { return this.game.train.carAt(this.x); }
 
-  walkTo(x, onArrive = null) {
+  walkTo(x, onArrive = null, free = false) {
     const tr = this.game.train;
-    x = Math.max(tr.minX, Math.min(tr.maxX, x));
+    if (!free) x = Math.max(tr.minX, Math.min(tr.maxX, x));
     this.stopActivity();
     this.target = x;
     this.onArrive = onArrive;
@@ -74,7 +74,7 @@ export class Player {
       this.face = d > 0 ? 1 : -1;
       this.walkT += dt * (this.speed / 46) * 9;
       const ph = Math.floor(this.walkT) % 4;
-      if (ph !== this.stepPhase && (ph === 0 || ph === 2)) audio.play('step', { gain: 0.35 + Math.random() * 0.15, rate: 0.9 + Math.random() * 0.2 });
+      if (ph !== this.stepPhase && (ph === 0 || ph === 2)) audio.play('step', { gain: (0.35 + Math.random() * 0.15) * (this.stepGain ?? 1), rate: (0.9 + Math.random() * 0.2) * (this.stepRate || 1) });
       this.stepPhase = ph;
       if (dist < 0.6) { this.x = this.target; this._arrive(); }
       this.idleT = 0;
@@ -83,7 +83,7 @@ export class Player {
       this.blinkT -= dt;
       if (this.blinkT < -0.15) this.blinkT = 2 + Math.random() * 4;
     }
-    this.game.save.player.x = this.x;
+    if (!this.npc) this.game.save.player.x = this.x;
   }
 
   draw(ctx, camX, iy, t) {

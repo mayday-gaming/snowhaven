@@ -17,6 +17,7 @@ import { RECIPES } from './data/recipes.js';
 import { PLANTS, plantStage } from './data/plants.js';
 import { Actions } from './actions.js';
 import { ZenDirector } from './zen.js';
+import { Journey } from './journey.js';
 import { closePanel, panelOpen, toast } from './ui/dom.js';
 
 export class Game {
@@ -35,6 +36,7 @@ export class Game {
     this.cat = new Cat(this, this.catSprites);
     this.actions = new Actions(this);
     this.zen = new ZenDirector(this);
+    this.journey = new Journey(this);
     this.mode = 'menu'; // menu | play | zen
     this.camX = this.player.x - 200;
     this.menuCam = 0;
@@ -79,6 +81,7 @@ export class Game {
     this.bath = { level: 0, filling: false };
     this.kitchen = { active: false, kettle: false, pot: false, oven: false };
     this.paintCache.clear();
+    this.journey = new Journey(this);
     this.lastJoint = Math.floor(this.world.travel / 54);
     audio.volumes = save.settings.volumes;
     if (this.ui) this.ui.lastCar = null;
@@ -97,8 +100,9 @@ export class Game {
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
     const cw = window.innerWidth, ch = window.innerHeight;
     const devW = Math.round(cw * dpr), devH = Math.round(ch * dpr);
-    let scale = Math.max(1, Math.round(devH / 290));
-    scale = Math.max(1, Math.min(scale, Math.floor(devW / 400)));
+    // telecamera vicina: circa 200 pixel logici in altezza
+    let scale = Math.max(1, Math.round(devH / 205));
+    scale = Math.max(1, Math.min(scale, Math.floor(devW / 330)));
     this.scale = scale;
     this.W = Math.ceil(devW / scale);
     this.H = Math.ceil(devH / scale);
@@ -211,6 +215,8 @@ export class Game {
   tap(bx, by) {
     this.ui.hideBubble();
     const wx = bx + this.camX;
+    const pas = this.journey.hit(bx, by, this.camX, this.train.iy || 0);
+    if (pas) { this.actions.tapPassenger(pas); return; }
     if (this._catHit({ x: bx, y: by })) { this.actions.tapCat(); return; }
     const hit = this.train.hitTest(wx, by);
     if (hit) { this.actions.tapProp(hit.car, hit.prop); return; }
@@ -305,6 +311,7 @@ export class Game {
       if (l || r) { this.player.walkTo(this.player.x + (r ? 30 : -30)); }
     }
     this.zen.update(dt);
+    this.journey.update(dt);
     this.player.update(dt);
     this.cat.update(dt);
     this.precip.update(dt, this.W, this.H, this.world);
@@ -332,7 +339,7 @@ export class Game {
       fire = Math.max(fire, clamp(1 - d / 260, 0, 1));
       if (p.s && p.s.stoke > 0) p.s.stoke -= dt;
     }
-    const pano = this.player.car.id === 'panoramico' ? 1.25 : 1;
+    const pano = this.player.car.id === 'locomotiva' ? 1.25 : 1;
     const env = this.world.env();
     audio.updateAmbience({ ...env, wind: env.wind * pano, fire: fire * 0.9 }, dt);
 
@@ -356,6 +363,17 @@ export class Game {
     this._camera(dt);
     this.actions.update(dt);
 
+    // timer della radio
+    const rt = this.radioTimer;
+    if (rt) {
+      const left = rt.endsAt - Date.now();
+      if (rt.kind === 'sleep' && left < 120000) audio.setMusicDuck(Math.max(0, left / 120000));
+      if (left <= 0) {
+        this.radioTimer = null;
+        if (rt.kind === 'study') { audio.play('ding', { gain: 0.7 }); audio.play('chime', { gain: 0.5, when: 0.6 }); this.notify(`${rt.min} minuti di concentrazione. Che ne dici di una pausa, e di un tè?`, 6000); }
+        else { this.save.settings.musicOn = false; audio.setMusicOn(false); audio.setMusicDuck(1); }
+      }
+    }
     this.saveTimer += dt;
     if (this.saveTimer > 8) { this.saveTimer = 0; if (this.mode !== 'menu') this.persist(); }
   }
@@ -374,6 +392,12 @@ export class Game {
     }
     const p = this.player;
     const car = p.activity ? p.activity.car : p.car;
+    // durante la fermata la telecamera mostra la stazione
+    if (this.journey && (this.journey.phase === 'stopped' || this.journey.phase === 'approach') && car.id === 'ospiti' && !this.edit) {
+      target = car.x - 150;
+      this.camX = approach(this.camX, target, 1.6, dt);
+      return;
+    }
     const extra = car.def.loco ? 150 : 0;
     const cw = car.w + extra;
     if (cw + 40 <= W) target = car.x + cw / 2 - W / 2;
@@ -393,13 +417,16 @@ export class Game {
     this.land.drawBack(ctx, world, camX, dt);
     this.precip.drawFar(ctx, world);
     this.land.drawGround(ctx, world, camX, this.railY, H);
+    this.journey.drawStation(ctx, camX, this.railY, world);
     const g = this._dynState();
     this.train.draw(ctx, {
       W, H, camX, railY: this.railY, world, t: this.t, g, dt,
       exteriorAlpha: this.exteriorAlpha,
       drawActors: (c, iy) => {
         if (this.mode !== 'menu' || this.exteriorAlpha < 1) {
+          this.journey.drawLeftBehind(c, camX, iy, this.t);
           this.cat.draw(c, camX, iy, this.t);
+          this.journey.drawPassengers(c, camX, iy, this.t);
           this.player.draw(c, camX, iy, this.t);
           this.actions.drawWorld(c, camX, iy);
         }
@@ -462,7 +489,7 @@ export class Game {
 
   notify(text, ms) { toast(text, ms); }
 
-  think(text, ms = 6500) { if (this.ui) this.ui.think(text, ms); }
+  think(text, ms = 6500, actor = null) { if (this.ui) this.ui.think(text, ms, actor || this.player); }
 
   fadeTo(target, dur, cb) { this._fade = { from: this.fade || 0, to: target, t: 0, dur, cb }; }
 }

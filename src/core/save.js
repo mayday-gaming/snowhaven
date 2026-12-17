@@ -35,6 +35,7 @@ export function defaults() {
     library: { read: {}, bookmarks: {}, notes: {}, custom: [], last: null },
     stats: { teas: 0, meals: 0, pets: 0, pages: 0, harvests: 0, nights: 0 },
     music: { track: 0 },
+    travelers: { stops: 0, nextStopAt: 0, aboard: [], met: {}, gifts: [], order: 0, unlocked: { tracks: [], recipes: [], plants: [] } },
   };
 }
 

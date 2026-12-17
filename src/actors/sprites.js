@@ -35,7 +35,11 @@ export class CharacterSprites {
   setColors(colors) {
     this.colors = colors;
     const r = (h) => { const b = hex(h); return { b: rgb(b), l: rgb(shade(b, 0.2)), d: rgb(shade(b, -0.25)), dd: rgb(shade(b, -0.45)) }; };
-    this.C = { hair: r(colors.hair), sweater: r(colors.sweater), scarf: r(colors.scarf), pants: r(colors.pants), skin: r(colors.skin), boot: r('#4a3226') };
+    this.C = { hair: r(colors.hair), sweater: r(colors.sweater), scarf: r(colors.scarf), pants: r(colors.pants), skin: r(colors.skin), boot: r(colors.boot || '#4a3226') };
+    this.look = colors.look || {};
+    if (this.look.hat) this.C.hat = r(this.look.hat.color);
+    if (this.look.beard) this.C.beard = r(this.look.beard);
+    if (this.look.coat) this.C.coat = r(this.look.coat);
     this.cache = new Map();
   }
 
@@ -73,6 +77,19 @@ export class CharacterSprites {
     if (o.closed) P(ctx, hx + 2, hy + 2, 2, 1, '#3a2a2a');
     else { P(ctx, hx + 3, hy + 1, 1, 2, '#2a1e22'); }
     P(ctx, hx + 3, hy + 3, 2, 1, 'rgba(230,120,110,0.55)');
+    const L = this.look;
+    if (L.hair === 'long') { P(ctx, hx - 5, hy - 2, 4, 12, C.hair.b); P(ctx, hx - 5, hy + 6, 3, 4, C.hair.d); }
+    if (L.hair === 'bun') { P(ctx, hx - 6, hy - 6, 4, 4, C.hair.b); P(ctx, hx - 5, hy - 6, 2, 1, C.hair.l); }
+    if (L.hair === 'grey') { /* colore già grigio, nessuna forma extra */ }
+    if (L.beard) { P(ctx, hx, hy + 3, 6, 4, C.beard.b); P(ctx, hx + 4, hy + 3, 2, 1, C.beard.l); P(ctx, hx + 3, hy + 4, 2, 1, '#3a2020'); }
+    if (L.glasses) { P(ctx, hx + 2, hy + 1, 3, 2, 'rgba(200,230,255,0.55)'); P(ctx, hx + 1, hy + 1, 1, 1, '#2a2020'); P(ctx, hx + 5, hy + 1, 1, 1, '#2a2020'); }
+    if (L.hat) {
+      const H = C.hat, k = L.hat.kind;
+      if (k === 'beanie') { P(ctx, hx - 4, hy - 7, 9, 5, H.b); P(ctx, hx - 4, hy - 3, 9, 1, H.d); P(ctx, hx - 1, hy - 9, 3, 2, H.l); }
+      else if (k === 'cap') { P(ctx, hx - 4, hy - 7, 9, 4, H.b); P(ctx, hx + 3, hy - 3, 5, 1, H.d); P(ctx, hx - 4, hy - 7, 9, 1, H.l); }
+      else if (k === 'beret') { P(ctx, hx - 5, hy - 7, 10, 3, H.b); P(ctx, hx - 4, hy - 8, 7, 1, H.l); P(ctx, hx, hy - 9, 1, 1, H.d); }
+      else if (k === 'brim') { P(ctx, hx - 3, hy - 9, 7, 5, H.b); P(ctx, hx - 6, hy - 4, 13, 1, H.d); P(ctx, hx - 3, hy - 6, 7, 1, C.scarf.b); }
+    }
   }
 
   _torso(ctx, x, y, o = {}) {
@@ -87,6 +104,16 @@ export class CharacterSprites {
     P(ctx, x - 4, y - 1, 9, 2, C.scarf.b);
     P(ctx, x - 4, y - 1, 9, 1, C.scarf.l);
     if (!o.noTail) { P(ctx, x - 5, y + 1, 2, 5, C.scarf.b); P(ctx, x - 5, y + 5, 2, 1, C.scarf.d); }
+    if (C.coat && !o.sitting) {
+      // cappotto lungo sopra il maglione
+      P(ctx, x - 4, y + 1, 8, 13, C.coat.b);
+      P(ctx, x - 4, y + 1, 2, 13, C.coat.d);
+      P(ctx, x + 1, y + 1, 1, 13, C.coat.d);
+      for (let j = 3; j < 12; j += 3) P(ctx, x + 2, y + j, 1, 1, '#d8c08a');
+      P(ctx, x - 4, y + 13, 8, 1, C.coat.dd);
+    } else if (C.coat) {
+      P(ctx, x - 4, y + 1, 8, 9, C.coat.b); P(ctx, x - 4, y + 1, 2, 9, C.coat.d); P(ctx, x + 1, y + 1, 1, 9, C.coat.d);
+    }
   }
 
   _draw(ctx, pose, f) {
@@ -129,7 +156,7 @@ export class CharacterSprites {
       limb(ctx, ax - 1, hipY, ax + 5, hipY, 2, C.pants.d);
       limb(ctx, ax + 5, hipY, ax + 5, ay - 2, 2, C.pants.d);
       P(ctx, ax + 4, ay - 2, 4, 2, C.boot.d);
-      this._torso(ctx, ax - 1, hipY - 10 + breathe * 0, { noTail: false });
+      this._torso(ctx, ax - 1, hipY - 10 + breathe * 0, { noTail: false, sitting: true });
       this._head(ctx, ax - 1, hipY - 17, { closed: pose === 'sitBlink' || pose === 'blanket' && f % 8 > 5 });
       limb(ctx, ax, hipY, ax + 6, hipY, 2, C.pants.b);
       limb(ctx, ax + 6, hipY, ax + 7, ay - 2, 2, C.pants.b);

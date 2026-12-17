@@ -87,13 +87,14 @@ export function openPaint(g) {
     const id = 'p' + Date.now().toString(36);
     const p = { id, w: PW, h: PH, palette: PAL, data: Array.from(data, (v) => v.toString(36)).join(''), title: title.value.trim() || 'Senza titolo', createdAt: Date.now() };
     g.save.paintings.push(p);
+    g.journey.event('paint');
     g.persist();
     audio.play('chime', { gain: 0.7 });
     if (hang) {
-      const car = g.train.car('atelier');
+      const car = g.train.car('salotto');
       g.actions.addDecor(car, { type: 'frame', y: 12, w: 24, h: 19, painting: id, decor: true });
       closePanel(true);
-      toast('Il quadro è appeso nell\'atelier. Con «Arreda» puoi spostarlo o portarlo in un altro vagone.', 4500);
+      toast('Il quadro è appeso in salotto. Con «Arreda» puoi spostarlo o portarlo in un altro vagone.', 4500);
     } else toast('Quadro salvato. Puoi appenderlo in qualsiasi vagone da «Arreda».');
   };
   redraw();
@@ -164,7 +165,7 @@ export function openKnit(g) {
       result.append(btn('Indossala subito', () => { g.save.settings.character.scarf = c1; g.charSprites.setColors(g.save.settings.character); closePanel(); }, { cls: 'btn.primary' }));
     }
     if (kind === 'plaid') {
-      for (const id2 of ['salotto', 'camera', 'panoramico']) {
+      for (const id2 of ['salotto', 'ospiti', 'locomotiva']) {
         const car = g.train.car(id2);
         result.append(btn(car.name, () => { car.theme.knit = c1; car.dirty = true; g.train.saveCar(car); toast(`Il plaid ora scalda il vagone: ${car.name}.`); closePanel(); }, { cls: 'btn.soft' }));
       }

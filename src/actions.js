@@ -32,6 +32,17 @@ export class Actions {
     this.ui.showBubble(car, p, T.label, acts, go);
   }
 
+  tapPassenger(p) {
+    const J = this.game.journey;
+    const acts = J.actionsFor(p);
+    this.ui.showActorBubble(p, `${p.def.name}, ${p.def.role.toLowerCase()}`, acts, (id) => {
+      if (id === 'talk') J.talk(p);
+      else if (id === 'chat') { this.player.walkTo(p.x + (this.player.x < p.x ? -16 : 16), () => { this.player.face = this.player.x < p.x ? 1 : -1; J.chat(p); }); }
+      else if (id === 'offer') this.ui.openOffer(p);
+      else if (id === 'hintKitchen') this.game.notify('In cucina puoi preparare un tè o qualcosa di caldo da offrire.');
+    });
+  }
+
   tapCat() {
     const cat = this.game.cat;
     this.ui.hideBubble();
@@ -83,6 +94,7 @@ export class Actions {
       case 'stoke': return this.approach(car, p, () => {
         pl.setActivity({ pose: 'warm', car, ax: pl.x - car.x, ay: FLOOR + 1, face: pl.face, duration: 1.6, fps: 5 });
         p.s.stoke = 7;
+        g.journey.event('stove');
         audio.play('pop', { gain: 0.8, rate: 0.6 }); audio.play('match', { gain: 0.6, rate: 0.7 });
         for (let i = 0; i < 26; i++) this.sparks.push({ x: car.x + p.x + (Math.random() - 0.5) * 10, y: FLOOR - 20, vx: (Math.random() - 0.5) * 30, vy: -20 - Math.random() * 40, life: 1 + Math.random() });
       });
@@ -90,6 +102,7 @@ export class Actions {
       case 'radioNext': return this.approach(car, p, () => { audio.play('tune', { gain: 0.8 }); if (!save.settings.musicOn) { save.settings.musicOn = true; audio.setMusicOn(true); } audio.nextTrack(2); });
       case 'radioToggle': return this.approach(car, p, () => { save.settings.musicOn = !save.settings.musicOn; audio.play('tune', { gain: 0.6 }); audio.setMusicOn(save.settings.musicOn); g.notify(save.settings.musicOn ? 'La radio si accende.' : 'La radio tace. Restano il vento e le rotaie.'); });
       case 'mixer': return ui.openSettings('audio');
+      case 'radioTimer': return ui.openRadioTimer();
       case 'library': return this.approach(car, p, () => { pl.setActivity({ pose: 'reach', car, ax: pl.x - car.x, ay: FLOOR + 1, face: pl.face, duration: 0.9 }); audio.play('page', { gain: 0.7 }); ui.openLibrary(); });
       case 'globe': return this.approach(car, p, () => { audio.play('tick', { gain: 0.5 }); ui.openLibrary('globe'); });
       case 'writeBook': return this.approach(car, p, () => { ui.openLibrary('write'); });
@@ -134,6 +147,7 @@ export class Actions {
         audio.play('sprinkle', { gain: 0.9 });
         let n = 0;
         for (const pot of save.greenhouse.pots) if (pot && pot.plant) { this._waterPot(pot); n++; }
+        g.journey.event('garden');
         g.notify(n ? 'Tutte le piante bevono felici.' : 'Non ci sono ancora piante: prova a seminare in un vaso.');
       });
       case 'potPlant': return this.approach(car, p, () => ui.openSeeds(p.slot));
@@ -141,6 +155,7 @@ export class Actions {
         pl.setActivity({ pose: 'water', car, ax: pl.x - car.x, ay: FLOOR + 1, face: pl.face, duration: 2, fps: 4 });
         audio.play('sprinkle', { gain: 0.8 });
         this._waterPot(save.greenhouse.pots[p.slot]);
+        g.journey.event('garden');
       });
       case 'potLook': {
         const pot = save.greenhouse.pots[p.slot];
@@ -167,7 +182,7 @@ export class Actions {
         audio.play('cloth', { gain: 0.6 });
         return;
       }
-      case 'stars': return this.approach(car, p, () => { pl.setActivity({ pose: 'reach', car, ax: pl.x - car.x, ay: FLOOR + 1, face: 1, fps: 2 }); ui.openTelescope(); });
+      case 'stars': return this.approach(car, p, () => { if (g.world.isNight && g.world.w.cloud < 0.6) g.journey.event('stars'); pl.setActivity({ pose: 'reach', car, ax: pl.x - car.x, ay: FLOOR + 1, face: 1, fps: 2 }); ui.openTelescope(); });
       case 'takeBlanket': return this.approach(car, p, () => {
         audio.play('cloth', { gain: 0.9 });
         const seat = this.nearestSeat(car, car.x + p.x);
@@ -189,7 +204,8 @@ export class Actions {
       case 'drain': g.bath.draining = true; g.bath.filling = false; audio.play('water', { gain: 0.5, rate: 0.8 }); return;
       case 'paint': return this.approach(car, p, () => { pl.setActivity({ pose: 'paint', car, ax: pl.x - car.x, ay: FLOOR + 1, face: -1, fps: 3 }); ui.openPaint(); });
       case 'knit': return this.approach(car, p, () => { pl.setActivity(this.seatActivity(car, p, 'knit', { fps: 4 })); ui.openKnit(); });
-      case 'craft': return this.approach(car, p, () => { pl.setActivity({ pose: 'cook', car, ax: pl.x - car.x, ay: FLOOR + 1, face: 1, fps: 4 }); ui.openCraft(); });
+      case 'craft': return this.approach(car, p, () => { if (PROPS[p.type].seat) pl.setActivity(this.seatActivity(car, p, 'knit', { fps: 4 })); else pl.setActivity({ pose: 'cook', car, ax: pl.x - car.x, ay: FLOOR + 1, face: 1, fps: 4 }); ui.openCraft(); });
+      case 'memories': return this.approach(car, p, () => ui.openAlbum());
       case 'drive': return this.approach(car, p, () => { const seat = car.props.find((q) => q.type === 'seat'); if (seat) pl.setActivity(this.seatActivity(car, seat, 'drive', { fps: 1 })); ui.openLoco(); });
       case 'whistle': return this.whistle(car, p);
       case 'serve': return ui.openServe(car, p);

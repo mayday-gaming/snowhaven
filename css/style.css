@@ -312,10 +312,45 @@ canvas.knitpreview { width: 200px; height: 240px; image-rendering: pixelated; }
   * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
-/* fumetto dei pensieri */
-#thought { position: fixed; left: 0; top: 0; z-index: 3; max-width: min(230px, 55vw); padding: 7px 13px; border-radius: 16px; background: rgba(252, 246, 236, 0.94); color: #3a2a26; font-family: var(--serif); font-style: italic; font-size: 15px; line-height: 1.3; box-shadow: 0 6px 22px rgba(0, 0, 0, .3); pointer-events: none; opacity: 0; transition: opacity .5s; }
-#thought.show { opacity: 1; }
-#thought::before, #thought::after { content: ''; position: absolute; border-radius: 50%; background: rgba(252, 246, 236, 0.94); }
-#thought::before { width: 10px; height: 10px; bottom: -9px; left: calc(var(--tail, 30px) - 5px); }
-#thought::after { width: 6px; height: 6px; bottom: -17px; left: calc(var(--tail, 30px) - 3px); }
-body.zen #thought { z-index: 6; }
+/* fumetti dei pensieri */
+.thought { position: fixed; left: 0; top: 0; z-index: 3; max-width: min(230px, 55vw); padding: 7px 13px; border-radius: 16px; background: rgba(252, 246, 236, 0.94); color: #3a2a26; font-family: var(--serif); font-style: italic; font-size: 15px; line-height: 1.3; box-shadow: 0 6px 22px rgba(0, 0, 0, .3); pointer-events: none; opacity: 0; transition: opacity .5s; }
+.thought.show { opacity: 1; }
+.thought.npc { background: rgba(232, 226, 246, 0.95); color: #2e2440; }
+.thought b { font-style: normal; font-family: var(--sans); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #8a5a7a; }
+.thought::before, .thought::after { content: ''; position: absolute; border-radius: 50%; background: inherit; }
+.thought::before { width: 10px; height: 10px; bottom: -9px; left: calc(var(--tail, 30px) - 5px); }
+.thought::after { width: 6px; height: 6px; bottom: -17px; left: calc(var(--tail, 30px) - 3px); }
+body.zen .thought { z-index: 6; }
+
+/* dialogo con i viaggiatori */
+#dialogue { position: fixed; z-index: 6; left: 50%; bottom: max(14px, var(--safe-b)); transform: translate(-50%, 130%); width: min(640px, calc(100vw - 24px)); display: flex; gap: 14px; align-items: flex-start; padding: 14px 18px 12px 14px; border-radius: 20px; background: rgba(30, 22, 40, 0.94); border: 1px solid rgba(230, 200, 240, 0.18); box-shadow: var(--shadow); cursor: pointer; transition: transform .45s cubic-bezier(.2, .8, .2, 1); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+#dialogue.show { transform: translate(-50%, 0); }
+.portrait { width: 64px; height: 64px; image-rendering: pixelated; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #6a4a7a, #2a1e3a); flex: none; }
+.dbody { flex: 1; min-width: 0; }
+.dname { display: flex; gap: 10px; align-items: baseline; transition: opacity .3s; }
+.dname strong { font-family: var(--serif); font-size: 22px; color: #f2d8e8; }
+.dname span { font-size: 12px; color: var(--ink-3); letter-spacing: .06em; text-transform: uppercase; }
+.dtext { font-family: var(--serif); font-size: 20px; line-height: 1.4; margin: 4px 0 6px; min-height: 2.8em; color: #f6ecf0; }
+.dtext.mine { font-style: italic; color: #f0c890; }
+.dnext { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+body.panel-open #dialogue { opacity: 0; pointer-events: none; }
+@media (max-height: 460px) { .dtext { font-size: 17px; min-height: 2.6em; } .portrait { width: 52px; height: 52px; } #dialogue { padding: 10px 14px; } }
+
+/* album dei viaggiatori */
+.album { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.tcard { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 240, 230, 0.05); display: flex; flex-direction: column; gap: 6px; }
+.tcard header { display: flex; gap: 10px; align-items: center; }
+.tcard canvas { width: 44px; height: 44px; image-rendering: pixelated; border-radius: 10px; background: radial-gradient(circle at 50% 40%, #6a4a7a, #2a1e3a); }
+.tcard strong { font-family: var(--serif); font-size: 21px; display: block; }
+.tcard small { color: var(--ink-2); }
+.tcard .quote { font-family: var(--serif); font-style: italic; color: #ecdce6; line-height: 1.45; margin: 0; }
+.tcard.unknown { opacity: .5; }
+.tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(240, 180, 106, .16); color: var(--amber-2); margin-right: 6px; }
+
+/* introduzione */
+#intro { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 24px; background: radial-gradient(ellipse at center, rgba(16, 10, 34, 0.78), rgba(8, 6, 20, 0.94)); cursor: pointer; animation: fadein 1s both; transition: opacity .9s; }
+#intro.out { opacity: 0; }
+.intro-inner { max-width: 560px; text-align: center; }
+#intro p { font-family: var(--serif); font-size: clamp(19px, 3vw, 26px); line-height: 1.45; color: #f2e6ee; margin: 0 0 14px; opacity: 0; animation: rise 1.4s both; }
+#intro .tap { display: inline-block; margin-top: 18px; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: var(--amber-2); opacity: 0; animation: rise 1.4s both; }
+@keyframes fadein { from { opacity: 0; } }

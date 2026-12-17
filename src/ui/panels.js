@@ -10,6 +10,7 @@ import { PALETTES } from '../train/cars.js';
 import { PROPS } from '../train/props.js';
 import { CAT_NAMES } from '../actors/sprites.js';
 import { storageAvailable } from '../core/save.js';
+import { CharacterSprites } from '../actors/sprites.js';
 
 export function formatDuration(sec) {
   const m = Math.floor(sec / 60);
@@ -66,7 +67,7 @@ export function openSettings(g, start) {
   const vol = (label, key) => slider(label, V[key], 0, 1, 0.01, (v) => { V[key] = v; audio.volumes = V; audio.applyVolumes(); }, (v) => Math.round(v * 100) + '%');
   const audioTab = () => {
     const trackSel = h('select', { onchange: (e) => { audio.play('tune', { gain: 0.6 }); s.musicOn = true; audio.setMusicOn(true); audio.nextTrack(2, parseInt(e.target.value, 10)); } },
-      ...TRACKS.map((t, i) => h('option', { value: i, selected: i === audio.trackIndex }, t.title)));
+      ...TRACKS.map((t, i) => h('option', { value: i, selected: i === audio.trackIndex, disabled: g.journey.lockedTracks.has(i) }, g.journey.lockedTracks.has(i) ? 'Un brano che arriverà con un viaggiatore' : t.title)));
     return h('div.stack', {},
       h('h3', {}, 'Mixer'),
       vol('Generale', 'master'), vol('Musica', 'music'),
@@ -225,7 +226,7 @@ export function openKitchen(g) {
   const wrap = h('div.kitchen');
   const showList = () => {
     const groups = {};
-    for (const [id, r] of Object.entries(RECIPES)) (groups[r.cat] = groups[r.cat] || []).push([id, r]);
+    for (const [id, r] of Object.entries(RECIPES)) if (!g.journey.recipeLocked(id)) (groups[r.cat] = groups[r.cat] || []).push([id, r]);
     const pantry = Object.entries(g.save.pantry).filter(([, n]) => n > 0);
     const harvest = Object.entries(g.save.harvest).filter(([, n]) => n > 0);
     wrap.replaceChildren(
@@ -284,7 +285,7 @@ export function openServe(g, car, p) {
 export function openSeeds(g, slot) {
   openPanel({
     title: 'Semi', subtitle: 'Crescono col tempo reale, anche quando il gioco è chiuso. Non appassiscono mai.',
-    body: h('div.cards', {}, ...Object.entries(PLANTS).map(([id, p]) => h('button.card', { type: 'button', onclick: (e) => {
+    body: h('div.cards', {}, ...Object.entries(PLANTS).filter(([id]) => !g.journey.plantLocked(id)).map(([id, p]) => h('button.card', { type: 'button', onclick: (e) => {
       e.stopPropagation();
       g.save.greenhouse.pots[slot] = { plant: id, plantedAt: Date.now(), bonus: 0 };
       const car = g.train.car('serra');
@@ -423,5 +424,78 @@ export function openCredits(g) {
       h('h3', {}, 'Biblioteca'),
       h('p', {}, 'Le voci della biblioteca sono testi originali scritti per il gioco, con riferimenti per approfondire.'),
       h('p.note', {}, 'Fuori può esserci qualsiasi tormenta. Dentro Snowhaven siamo sempre a casa, sempre al caldo, sempre al sicuro.')),
+  });
+}
+
+// ---------------- viaggiatori ----------------
+import { TRAVELERS, TRAVELER_BY_ID, WISH_LABELS } from '../data/travelers.js';
+
+function portraitOf(g, def) {
+  const c = h('canvas', { width: 16, height: 16 });
+  const x = c.getContext('2d');
+  x.imageSmoothingEnabled = false;
+  const p = g.journey.passengers.find((q) => q.def.id === def.id);
+  const spr = p ? p.sprites : (portraitOf.cache[def.id] || (portraitOf.cache[def.id] = new CharacterSprites(def.look)));
+  x.drawImage(spr.get('stand', 0), 4, 0, 18, 18, -1, -1, 18, 18);
+  return c;
+}
+portraitOf.cache = {};
+
+export function openOffer(g, p) {
+  const items = Object.entries(g.save.pantry).filter(([, n]) => n > 0);
+  openPanel({
+    title: `Offri a ${p.def.name}`, subtitle: 'Qualcosa di caldo, dalla dispensa.',
+    body: h('div.cards', {}, ...items.map(([id, n]) => h('button.card', { type: 'button', onclick: (e) => {
+      e.stopPropagation(); closePanel(true);
+      g.player.walkTo(p.x + (g.player.x < p.x ? -14 : 14), () => { g.player.face = g.player.x < p.x ? 1 : -1; g.journey.offer(p, id); });
+    } }, h('span.swatch', { style: { background: RECIPES[id].colors.liquid } }), h('strong', {}, RECIPES[id].name), h('small', {}, `In dispensa: ${n}`)))),
+  });
+}
+
+export function openAlbum(g) {
+  const T = g.save.travelers, J = g.journey;
+  const info = J.nextStopInfo();
+  const cards = TRAVELERS.map((def) => {
+    const met = T.met[def.id];
+    const aboard = J.passengers.find((q) => q.def.id === def.id && !q.gone);
+    if (!met && !aboard) return h('div.tcard.unknown', {}, h('header', {}, h('div', {}, h('strong', {}, '…'), h('small', {}, 'Un viaggiatore che non hai ancora incontrato'))));
+    const heard = Math.max(met ? met.heard || 0 : 0, aboard ? aboard.rec.heard || 0 : 0);
+    const quotes = def.chapters.slice(0, heard).map((ch) => ch.filter((l) => !l.startsWith('>') && l !== '…').slice(-1)[0]);
+    const wishDone = (met && met.wishDone) || (aboard && aboard.rec.wishDone);
+    return h('div.tcard', {},
+      h('header', {}, portraitOf(g, def), h('div', {}, h('strong', {}, def.name), h('small', {}, def.role + (aboard ? ' · a bordo ora' : met && met.from ? ` · da ${met.from} a ${met.to}` : '')))),
+      ...quotes.map((q) => h('p.quote', {}, `«${q}»`)),
+      heard === 0 ? h('p.note', {}, 'Non avete ancora parlato.') : null,
+      h('div', {},
+        heard >= 2 ? h('span.tag', {}, (wishDone ? 'Desiderio esaudito: ' : 'Desidera: ') + WISH_LABELS[def.wish.type].toLowerCase()) : null,
+        met && met.gift ? h('span.tag', {}, 'Dono: ' + def.gift.label) : null,
+        met && met.reunions ? h('span.tag', {}, `Tornato ${met.reunions} ${met.reunions === 1 ? 'volta' : 'volte'}`) : null));
+  });
+  const metCount = TRAVELERS.filter((d) => T.met[d.id]).length;
+  openPanel({
+    title: 'Album dei viaggiatori',
+    subtitle: info.stopped ? `Fermi a ${info.name}.` : `Prossima fermata: ${info.name}, tra circa ${info.minutes} min. Viaggiatori conosciuti: ${metCount} su ${TRAVELERS.length}.`,
+    body: h('div.album', {}, ...cards), wide: true,
+  });
+}
+
+// ---------------- radio: timer per studio e buonanotte ----------------
+export function openRadioTimer(g) {
+  const set = (kind, min) => {
+    g.radioTimer = { kind, endsAt: Date.now() + min * 60000, min };
+    if (!g.save.settings.musicOn) { g.save.settings.musicOn = true; audio.setMusicOn(true); }
+    closePanel(true);
+    toast(kind === 'study' ? `Timer di studio: ${min} minuti. La radio ti fa compagnia.` : `Buonanotte tra ${min} minuti: la musica sfumerà piano.`);
+  };
+  openPanel({
+    title: 'Timer della radio', subtitle: 'Per studiare, lavorare o addormentarsi a bordo.',
+    body: h('div.stack', {},
+      h('h3', {}, 'Studio e lavoro'),
+      h('div.row', {}, btn('25 minuti', () => set('study', 25), { cls: 'btn.soft' }), btn('50 minuti', () => set('study', 50), { cls: 'btn.soft' })),
+      h('p.note', {}, 'Allo scadere una campanella gentile ti ricorda di fare una pausa. Magari un tè.'),
+      h('h3', {}, 'Buonanotte'),
+      h('div.row', {}, btn('15 minuti', () => set('sleep', 15), { cls: 'btn.soft' }), btn('30 minuti', () => set('sleep', 30), { cls: 'btn.soft' }), btn('1 ora', () => set('sleep', 60), { cls: 'btn.soft' })),
+      h('p.note', {}, 'La musica si abbassa lentamente fino a spegnersi; restano il vento e le rotaie.'),
+      g.radioTimer ? btn('Annulla il timer', () => { g.radioTimer = null; closePanel(); }, { cls: 'btn.soft', icon: 'close' }) : null),
   });
 }
