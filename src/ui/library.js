@@ -79,7 +79,6 @@ export function openLibrary(g, start) {
       const a = arts.find((x) => x.id === m.id);
       if (!a) return show({ kind: 'home' });
       L.last = a.id;
-      g.journey.event('read');
       audio.play('page', { gain: 0.8 });
       g.save.stats.pages++;
       const bm = h('button.iconbtn' + (L.bookmarks[a.id] ? '.on' : ''), { type: 'button', title: 'Segnalibro', 'aria-label': 'Segnalibro', onclick: (e) => { e.stopPropagation(); if (L.bookmarks[a.id]) delete L.bookmarks[a.id]; else L.bookmarks[a.id] = Date.now(); bm.classList.toggle('on'); audio.play('page', { gain: 0.4, rate: 1.4 }); } }, icon('bookmark', 18));
@@ -141,7 +140,7 @@ export function openLibrary(g, start) {
   search.addEventListener('input', () => { clearTimeout(st); st = setTimeout(() => { const q = search.value.trim(); if (q.length > 1) show({ kind: 'search', q }); else if (!q) show({ kind: 'home' }); }, 220); });
   search.addEventListener('keydown', (e) => e.stopPropagation());
 
-  openPanel({ title: 'Biblioteca del mondo', body: h('div.library', {}, side, main), wide: true, cls: 'libsheet', onClose: () => { if (g.player.activity && ['read', 'reach'].includes(g.player.activity.pose)) { /* resta seduto a leggere */ } g.persist(); } });
+  openPanel({ title: 'Biblioteca del mondo', body: h('div.library', {}, side, main), wide: true, cls: 'libsheet', onClose: () => g.persist() });
   if (start === 'globe') show({ kind: 'globe' });
   else if (start === 'write') show({ kind: 'write' });
   else if (start && CATEGORIES.some((c) => c.id === start)) show({ kind: 'cat', cat: start });

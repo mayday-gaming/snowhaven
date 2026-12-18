@@ -1,5 +1,5 @@
 // Service worker: Snowhaven funziona anche offline dopo la prima visita.
-const CACHE = 'snowhaven-v1';
+const CACHE = 'snowhaven-v3-city';
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

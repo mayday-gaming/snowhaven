@@ -1,8 +1,7 @@
 // Avvio di Snowhaven.
 
 import { Game } from './game.js';
-import { UI } from './ui/hud.js';
-import { openAddDecor } from './ui/panels.js';
+import { UI } from './ui/cityui.js';
 import { audio } from './core/audio.js';
 
 async function boot() {
@@ -22,7 +21,6 @@ async function boot() {
   const game = new Game();
   const ui = new UI(game);
   game.ui = ui;
-  ui.openCustomizeAdd = () => openAddDecor(game, game.player.car);
   window.snowhaven = game; // utile per il debug dalla console
   game.start();
   document.body.classList.remove('loading');

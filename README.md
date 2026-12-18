@@ -2,9 +2,9 @@
 
 > *An endless winter. A home forever.*
 
-Snowhaven è un gioco 2D a scorrimento laterale, cozy e contemplativo. Si vive a bordo di un treno che attraversa un inverno infinito: fuori scorrono montagne, foreste, laghi ghiacciati, villaggi, tormente e aurore boreali; dentro c'è sempre caldo, la stufa scoppietta e il gatto dorme sul tappeto.
+Snowhaven è un gestionale cozy in pixel art: una piccola città costruita dentro un treno che attraversa un inverno infinito. Si guarda tutto in sezione, come in un formicaio o in Fallout Shelter: vagoni a più piani, stanze accese, residenti che lavorano, mangiano, leggono e dormono.
 
-Nessun nemico, nessun pericolo, nessun game over, nessuna risorsa che si esaurisce, nessuna fretta.
+Niente fame, niente incendi, niente game over. Le risorse servono solo a costruire, migliorare, scambiare e fare feste. E la città lavora anche a gioco chiuso.
 
 ## Giocare
 
@@ -23,38 +23,30 @@ Serve un piccolo server locale perché il gioco usa i moduli ES. Per pubblicarlo
 
 | | Touch | Mouse e tastiera |
 |---|---|---|
-| Usare un oggetto | tocca l'oggetto | clic, oppure `E` / `Spazio` vicino all'oggetto |
-| Camminare | tocca il pavimento | clic, oppure `A` `D` / frecce |
-| Cambiare vagone | scorri a destra o sinistra, frecce in basso | `Q` / `Tab`, tasti `1`–`9` |
-| Modalità Zen | icona a foglia | `Z` |
-| Mixer audio | icona altoparlante | `M` |
+| Muoversi | trascina | trascina, rotellina, frecce / `A` `D` `W` |
+| Zoom | pizzica, tasti in basso | `+` `-`, `Ctrl` + rotellina |
+| Raccogliere | tocca il fumetto sopra la stanza, «Raccogli tutto» | clic, `C` |
+| Stanza o residente | toccali | clic |
+| Costruire | «Costruisci», poi tocca uno spazio libero, «+ piano» o «+ vagone» | `B` |
+| Residenti, stazione, Zen | icone in alto | `R`, `S`, `Z` |
 | Menu / chiudi | icona menu | `Esc` |
 
-## L'idea
+## Come si gioca
 
-Sei il custode di Snowhaven, un treno-rifugio che attraversa la tormenta. Ogni pochi minuti il treno rallenta davanti a una piccola stazione sepolta dalla neve. A volte, sul binario, qualcuno aspetta.
+Sei il custode. Si parte con due vagoni e tre residenti: Elsa in serra, Nils al carro della legna, Rosa al forno.
 
-Otto viaggiatori (una cartografa, un violoncellista, una fornaia, una studentessa di astronomia, un postino, una pittrice, un guardiano del faro, un uomo silenzioso) salgono, si siedono, vivono a bordo per conto loro e pensano ad alta voce. Se ti siedi con loro raccontano la loro storia in tre capitoli; offrire qualcosa di caldo li fa aprire. Ognuno ha un desiderio gentile (vedere l'aurora, riascoltare una canzone, assaggiare il tuo pane…). Quando scendono lasciano un dono nella vetrina: un brano per la radio, un libro per la biblioteca, una ricetta, dei semi. Più tardi, qualcuno torna a trovarti. Nessun timer: chi aspetta, aspetta per sempre.
-
-## Il treno
-
-Sei vagoni, vicini e ricchi di dettagli:
-
-- **Carrozza degli ospiti**: le panche dei viaggiatori, la vetrina dei ricordi, la tua cuccetta con il diario.
-- **Salotto**: stufa, divano, radio con timer di studio e di buonanotte, angolo per pittura, maglia e decorazioni.
-- **Cucina**: ricette passo per passo, da servire o da offrire ai viaggiatori.
-- **Serra**: piante che crescono col tempo reale e non appassiscono mai.
-- **Biblioteca del mondo**: 40 voci originali, i libri donati dai viaggiatori, i tuoi volumi, il mappamondo.
-- **Locomotiva**: comandi, fischio, vista panoramica e cannocchiale.
-
-Ogni vagone si arreda: colori, tessuti, luci, mobili e decorazioni.
-
-La **modalità Zen** nasconde l'interfaccia: il custode vive da solo tra i vagoni, legge, sferruzza, cucina, fa compagnia ai viaggiatori, mentre i fumetti raccontano cosa pensa.
+- **Stanze**: 17 tipi in quattro famiglie (casa, materie prime, laboratori, benessere). Cuccette e mensa; serra, legnaia, conigliera, apiario; forno, sartoria, candele, tipografia, osservatorio; biblioteca, sala musica, terme, giardino d'inverno, emporio, magazzino. Ogni vagone ha fino a 3 piani da 3 spazi; due stanze uguali vicine si uniscono (fino a 3 spazi) e ogni stanza sale fino al livello 3. Le stanze più ricche si sbloccano con la popolazione.
+- **Catene di produzione**: farina → pane, lana → maglioni, cera → candele, legna → libri. Le stanze producono scorte da raccogliere a mano; quando sono piene si fermano ad aspettarti.
+- **Residenti**: ognuno ha cinque talenti (cucina, artigianato, natura, studio, musica), un carattere, un mestiere preferito, amicizie con i colleghi e un umore spiegato voce per voce. Chi fa il lavoro che ama rende di più e migliora col tempo.
+- **Stazioni**: ogni pochi minuti il treno si ferma. Ci regalano qualcosa, si fanno scambi, si aiuta il villaggio con una richiesta e spesso qualcuno chiede di salire (servono letti liberi).
+- **Storie**: otto viaggiatori speciali raccontano la loro storia in tre capitoli, esprimono un desiderio (una stanza da costruire) e lasciano un dono: brani per la radio, libri, ricette che fanno rendere di più forni, serre e giardini.
+- **A gioco chiuso** le stanze continuano a produrre (fino a 72 ore) e il treno attraversa qualche stazione; al ritorno un riepilogo dice cosa ti aspetta.
+- **Modalità Zen**: l'interfaccia sparisce e la telecamera scorre lenta lungo la città che vive da sola.
 
 ## Audio
 
-- Sei brani lofi strumentali originali (tre arrivano a bordo con i viaggiatori) (pianoforte a feltro, Rhodes, basso caldo, batteria morbida, fruscio di vinile, wow & flutter), generati e mixati da `tools/music/lofi.c` e normalizzati a −16 LUFS. Si rigenerano con `tools/music/build.sh` (servono `gcc` e `ffmpeg`).
-- Ambiente sintetizzato in tempo reale con la Web Audio API: vento, neve sui vetri, pioggia ghiacciata, rotaie sincronizzate con i giunti, crepitio della stufa, scricchiolii del legno, passi, fusa, pagine, bollitore.
+- Sei brani lofi strumentali originali (tre arrivano in dono dai viaggiatori) (pianoforte a feltro, Rhodes, basso caldo, batteria morbida, fruscio di vinile, wow & flutter), generati e mixati da `tools/music/lofi.c` e normalizzati a −16 LUFS. Si rigenerano con `tools/music/build.sh` (servono `gcc` e `ffmpeg`).
+- Ambiente sintetizzato in tempo reale con la Web Audio API: vento, neve sui vetri, pioggia ghiacciata, rotaie sincronizzate con i giunti, crepitio delle stufe, passi, campanelle, raccolta.
 - Mixer con volumi indipendenti; la musica resta sempre sopra l'ambiente. L'audio parte al primo tocco, come richiesto da Safari e Chrome su mobile.
 
 ## Architettura
@@ -63,16 +55,15 @@ La **modalità Zen** nasconde l'interfaccia: il custode vive da solo tra i vagon
 index.html, css/style.css
 src/
   main.js            avvio
-  game.js            ciclo, rendering, telecamera, input
-  actions.js         interazioni con oggetti, gatto, arredamento
-  journey.js         fermate, stazioni, viaggiatori, desideri e doni
-  zen.js             vita autonoma del custode in modalità Zen
+  game.js            ciclo, telecamera con zoom e trascinamento, input, recupero offline, rendering
+  sim/               dati (stanze, risorse, talenti, costi) e modello della città
+  city/              vista in sezione, arredi delle stanze, routine dei residenti, stazioni e storie
   core/              audio, mondo (orologio, meteo, tavolozze), salvataggio, utilità
   render/            cielo, paesaggio a parallasse, neve
-  train/             vagoni, arredi in pixel art, illuminazione, vetri
-  actors/            sprite generati, personaggio, gatto
-  ui/                HUD, pannelli, biblioteca, atelier
-  data/              ricette, piante, biblioteca, mappamondo
+  train/             primitive di disegno e arredi in pixel art
+  actors/            sprite generati di residenti e gatto
+  ui/                HUD della città, pannelli, biblioteca
+  data/              viaggiatori, biblioteca, mappamondo
 tools/music/         generatore della colonna sonora
 ```
 
