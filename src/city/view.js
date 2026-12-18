@@ -441,6 +441,12 @@ export class CityView {
         R(ctx, x + 2, yy + 8, 7, 1, 'rgba(0,0,0,0.25)');
         pixText(ctx, label, x + 11, yy + 3, '#3a2a30');
         R(ctx, cx - 1, yy + 11, 3, 2, room.full ? '#f6d27a' : '#fbf3e6');
+      } else if (T.out && room.workers.length && !room.blocked) {
+        // barra di avanzamento: si vede il lavoro che procede
+        const w = Math.min(36, rr.w - 20), x = cx - w / 2, yy = y + 2;
+        R(ctx, x - 1, yy - 1, w + 2, 5, 'rgba(20,14,24,0.55)');
+        R(ctx, x, yy, Math.max(1, Math.round(w * Math.min(1, room.progress))), 3, RES[T.out].color);
+        R(ctx, x, yy, Math.max(1, Math.round(w * Math.min(1, room.progress))), 1, 'rgba(255,255,255,0.45)');
       } else if (room.blocked) {
         const x = cx - 7, yy = y;
         R(ctx, x, yy, 14, 11, '#3a2a3a'); R(ctx, x + 3, yy + 2, 7, 7, RES[room.blocked].color);

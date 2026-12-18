@@ -83,7 +83,7 @@ export function btn(label, onClick, o = {}) {
 
 // ---------- pannello modale ----------
 let current = null;
-export function openPanel({ title, subtitle, body, wide = false, onClose, cls = '' }) {
+export function openPanel({ title, subtitle, body, wide = false, onClose, cls = '', side = false }) {
   closePanel(true);
   const root = document.getElementById('panel');
   const box = h('div.sheet' + (wide ? '.wide' : '') + (cls ? '.' + cls : ''),
@@ -93,11 +93,13 @@ export function openPanel({ title, subtitle, body, wide = false, onClose, cls = 
       btn('', () => closePanel(), { cls: 'iconbtn', icon: 'close', title: 'Chiudi' })),
     h('div.sheet-body', {}, body));
   root.replaceChildren(box);
+  root.classList.toggle('side', side);
   root.classList.add('open');
   document.body.classList.add('panel-open');
-  root.onclick = () => closePanel();
-  current = { onClose, box };
-  audio.play('chime', { gain: 0.5 });
+  document.body.classList.toggle('side-open', side);
+  root.onclick = side ? null : () => closePanel();
+  current = { onClose, box, side };
+  audio.play(side ? 'tick' : 'chime', { gain: side ? 0.4 : 0.5 });
   return box;
 }
 
@@ -107,13 +109,14 @@ export function closePanel(silent = false) {
   const c = current;
   current = null;
   root.classList.remove('open');
-  document.body.classList.remove('panel-open');
+  document.body.classList.remove('panel-open', 'side-open');
   root.replaceChildren();
   if (c && c.onClose) c.onClose();
   if (c && !silent) audio.play('chime2', { gain: 0.35 });
 }
 
 export const panelOpen = () => !!current;
+export const modalOpen = () => !!current && !current.side;
 
 let toastTimer = null;
 export function toast(text, ms = 3200) {

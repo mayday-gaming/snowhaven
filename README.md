@@ -26,14 +26,14 @@ Serve un piccolo server locale perché il gioco usa i moduli ES. Per pubblicarlo
 | Muoversi | trascina | trascina, rotellina, frecce / `A` `D` `W` |
 | Zoom | pizzica, tasti in basso | `+` `-`, `Ctrl` + rotellina |
 | Raccogliere | tocca il fumetto sopra la stanza, «Raccogli tutto» | clic, `C` |
-| Stanza o residente | toccali | clic |
+| Stanza | toccala: si apre un pannello laterale e il treno resta visibile | clic |
 | Costruire | «Costruisci», poi tocca uno spazio libero, «+ piano» o «+ vagone» | `B` |
 | Residenti, stazione, Zen | icone in alto | `R`, `S`, `Z` |
 | Menu / chiudi | icona menu | `Esc` |
 
 ## Come si gioca
 
-Sei il custode. Si parte con due vagoni e tre residenti: Elsa in serra, Nils al carro della legna, Rosa al forno.
+Sei il custode. Si parte con due vagoni e tre residenti: Elsa in serra, Nils al carro della legna, Rosa al forno. In alto c'è sempre un **obiettivo** con un premio: toccandolo ti porta dove serve (la stanza giusta, la modalità costruzione, la stazione).
 
 - **Stanze**: 17 tipi in quattro famiglie (casa, materie prime, laboratori, benessere). Cuccette e mensa; serra, legnaia, conigliera, apiario; forno, sartoria, candele, tipografia, osservatorio; biblioteca, sala musica, terme, giardino d'inverno, emporio, magazzino. Ogni vagone ha fino a 3 piani da 3 spazi; due stanze uguali vicine si uniscono (fino a 3 spazi) e ogni stanza sale fino al livello 3. Le stanze più ricche si sbloccano con la popolazione.
 - **Catene di produzione**: farina → pane, lana → maglioni, cera → candele, legna → libri. Le stanze producono scorte da raccogliere a mano; quando sono piene si fermano ad aspettarti.

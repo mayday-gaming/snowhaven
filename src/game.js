@@ -13,8 +13,9 @@ import { ROOMS, RES } from './sim/data.js';
 import { CityView, G } from './city/view.js';
 import { Agents } from './city/agents.js';
 import { Stations } from './city/stations.js';
+import { Goals } from './sim/goals.js';
 import { pixText } from './train/train.js';
-import { closePanel, panelOpen, toast } from './ui/dom.js';
+import { closePanel, panelOpen, modalOpen, toast } from './ui/dom.js';
 
 export class Game {
   constructor() {
@@ -53,6 +54,7 @@ export class Game {
     this.stations = new Stations(this);
     this.story = this.stations;
     this.agents = new Agents(this);
+    this.goals = new Goals(this.city);
     this.lastHour = this.world.hour;
     this.lastJoint = Math.floor(this.world.travel / 54);
     this._catchUp();
@@ -166,11 +168,16 @@ export class Game {
     let drag = null, pinch = null;
     const toBuf = (e) => { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * this.W, y: ((e.clientY - r.top) / r.height) * this.H }; };
     const unlock = () => audio.unlock(this.save.settings.volumes, this.save.music.track, this.save.settings.musicOn);
+    // niente zoom della pagina su iOS: lo zoom è quello del gioco
+    for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
     cv.addEventListener('pointerdown', (e) => {
       unlock();
       try { cv.setPointerCapture(e.pointerId); } catch (err) { /* niente */ }
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, camX: this.camX, panY: this.panY, moved: false };
+      this.vel = { x: 0, y: 0 };
+      this._dragging = true;
+      this.camTargetX = null;
+      if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, camX: this.camX, panY: this.panY, moved: false, t0: performance.now(), lx: e.clientX, ly: e.clientY, lt: performance.now() };
       if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), idx: this.zoomIdx }; drag = null; }
     });
     cv.addEventListener('pointermove', (e) => {
@@ -178,18 +185,21 @@ export class Game {
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pinch && pts.size >= 2) {
         const [a, b] = [...pts.values()];
-        const steps = Math.round(Math.log(Math.hypot(a.x - b.x, a.y - b.y) / pinch.d) / Math.log(1.35));
+        const steps = Math.round(Math.log(Math.hypot(a.x - b.x, a.y - b.y) / pinch.d) / Math.log(1.3));
         this.setZoom(pinch.idx + steps, { cx: (a.x + b.x) / 2 });
         return;
       }
       if (drag) {
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-        if (Math.hypot(dx, dy) > 8) drag.moved = true;
+        if (!drag.moved && Math.hypot(dx, dy) > 12) { drag.moved = true; drag.x = e.clientX; drag.y = e.clientY; drag.camX = this.camX; drag.panY = this.panY; }
         if (drag.moved && this.mode === 'play') {
           const k = this.W / window.innerWidth;
-          this.camX = drag.camX - dx * k;
-          this.panY = drag.panY + dy * k;
-          this.camTargetX = null;
+          const now = performance.now(), dt = Math.max(1, now - drag.lt);
+          // velocità per l'inerzia, in pixel del gioco al secondo
+          this.vel = { x: -((e.clientX - drag.lx) * k) / dt * 1000 * 0.6 + this.vel.x * 0.4, y: ((e.clientY - drag.ly) * k) / dt * 1000 * 0.6 + this.vel.y * 0.4 };
+          drag.lx = e.clientX; drag.ly = e.clientY; drag.lt = now;
+          this.camX = drag.camX - (e.clientX - drag.x) * k;
+          this.panY = drag.panY + (e.clientY - drag.y) * k;
           this._clampCam();
         }
       }
@@ -198,14 +208,15 @@ export class Game {
       const had = pts.delete(e.pointerId);
       if (pts.size < 2) pinch = null;
       if (!had) return;
-      if (drag && !drag.moved && pts.size === 0) {
+      if (drag && !drag.moved && pts.size === 0 && performance.now() - drag.t0 < 600) {
         if (this.mode === 'zen') this.ui.zenTap();
         else if (this.mode === 'play') this.tap(toBuf(e));
       }
-      if (pts.size === 0) drag = null;
+      if (drag && drag.moved && performance.now() - drag.lt > 80) this.vel = { x: 0, y: 0 };
+      if (pts.size === 0) { drag = null; this._dragging = false; }
     };
     cv.addEventListener('pointerup', up);
-    cv.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); drag = null; pinch = null; });
+    cv.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); drag = null; pinch = null; this._dragging = false; });
     cv.addEventListener('wheel', (e) => {
       if (this.mode !== 'play') return;
       e.preventDefault();
@@ -226,7 +237,7 @@ export class Game {
         if (this.mode === 'play') { this.ui.openPause(); return; }
       }
       if (this.mode === 'zen') { this.ui.zenTap(); return; }
-      if (this.mode !== 'play' || panelOpen()) return;
+      if (this.mode !== 'play' || modalOpen()) return;
       if (k === '+' || k === '=') this.setZoom(this.zoomIdx + 1);
       if (k === '-' || k === '_') this.setZoom(this.zoomIdx - 1);
       if (k === 'b') this.ui.toggleBuild();
@@ -252,7 +263,7 @@ export class Game {
     const ui = this.ui;
     const h = this.view.hit(wx, wy);
     const stocked = h && h.kind === 'room' && ROOMS[h.room.type].out && h.room.stock >= 1;
-    if (!this.build && !stocked) {
+    if (!this.build && !stocked && this.zoomIdx === this.zoomList.length - 1) {
       const a = this.agents.hit(wx, wy);
       if (a) { ui.openResident(a.res); return; }
     }
@@ -272,9 +283,10 @@ export class Game {
       }
       this.selected = room;
       ui.openRoom(room);
+      this.focusRoom(room);
       return;
     }
-    if (h.kind === 'empty') { ui.openBuild(h.car, h.floor, h.slot); return; }
+    if (h.kind === 'empty') { ui.openBuild(h.car, h.floor, h.slot); this.camTargetX = this.view.slotX(h.car, h.slot) + 40 - this.W * 0.24; return; }
     if (h.kind === 'roof' && this.build) { ui.confirmFloor(h.car); return; }
     if (h.kind === 'rear' && this.build) { ui.confirmCar(); return; }
     if (h.kind === 'loco') { ui.openLoco(); return; }
@@ -282,7 +294,8 @@ export class Game {
 
   focusRoom(room) {
     const rr = this.view.roomRect(room);
-    this.camTargetX = rr.x + rr.w / 2 - this.W / 2;
+    const visW = document.body.classList.contains('side-open') || this._sideSoon ? this.W * (1 - Math.min(400, window.innerWidth * 0.52) / window.innerWidth) : this.W;
+    this.camTargetX = rr.x + rr.w / 2 - visW / 2;
     this.selected = room;
   }
 
@@ -360,6 +373,11 @@ export class Game {
       this.camX = approach(this.camX, target, 1, dt);
       this.panY = approach(this.panY, this.maxPan() * 0.5, 1, dt);
       return;
+    }
+    if (this.vel && (Math.abs(this.vel.x) > 2 || Math.abs(this.vel.y) > 2) && !this._dragging) {
+      this.camX += this.vel.x * dt; this.panY += this.vel.y * dt;
+      const k = Math.exp(-dt * 4.5);
+      this.vel.x *= k; this.vel.y *= k;
     }
     if (this.camTargetX !== null) {
       this.camX = approach(this.camX, this.camTargetX, 5, dt);

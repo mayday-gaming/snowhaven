@@ -5,7 +5,7 @@ import { STATIONS, TRAVELERS, TRAVELER_BY_ID, LOCKED } from '../data/travelers.j
 import { STATION_TYPES, RES, ROOMS, SKILLS, FIRST_NAMES } from '../sim/data.js';
 import { randomLook } from '../sim/city.js';
 
-export const STOP_GAP = 7200; // circa 3 minuti e mezzo a velocità di crociera
+export const STOP_GAP = 4800; // poco più di due minuti a velocità di crociera
 const ANNOUNCE = 1500, BRAKE = 420;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const ri = (a, b) => Math.floor(rnd(a, b + 1));
@@ -136,7 +136,7 @@ export class Stations {
     if (storyLeft.length && (c.stops % 2 === 0 || c.stops < 2)) {
       const t = storyLeft[0];
       arrival = { story: t.id, name: t.name, role: t.role, look: t.look, line: HELLO[t.id] || 'C\'è posto per me?' };
-    } else if (Math.random() < 0.75) {
+    } else {
       const skills = {};
       for (const k of Object.keys(SKILLS)) skills[k] = ri(1, 4);
       const best = pick(Object.keys(SKILLS));

@@ -1,7 +1,7 @@
 // Interfaccia della città su rotaie: barra delle risorse, comandi, costruzione,
 // fumetti, dialoghi, menu iniziale, Zen.
 
-import { h, icon, btn, toast, closePanel, panelOpen } from './dom.js';
+import { h, icon, btn, toast, closePanel, panelOpen, modalOpen } from './dom.js';
 import { audio } from '../core/audio.js';
 import { hasSave, wipe, defaults } from '../core/save.js';
 import { WEATHERS } from '../core/world.js';
@@ -46,7 +46,8 @@ export class UI {
       btn('', () => g.setZoom(g.zoomIdx - 1), { cls: 'iconbtn', icon: 'expand', title: 'Allontana' }),
       btn('', () => g.setZoom(g.zoomIdx + 1), { cls: 'iconbtn', icon: 'search', title: 'Avvicina' }));
     this.nowPlayingEl = h('div.nowplaying');
-    this.hud.replaceChildren(top, h('div.hud-bottom2', {}, this.buildBtn, this.resBar, this.zoomBox), this.nowPlayingEl);
+    this.goalEl = h('button.goal', { type: 'button', onclick: (e) => { e.stopPropagation(); this.goalTap(); } }, h('span.gico', {}, '★'), h('span.gtxt', {}, h('b'), h('small'), h('span.gbar', {}, h('i'))));
+    this.hud.replaceChildren(top, this.goalEl, h('div.hud-bottom2', {}, this.buildBtn, this.resBar, this.zoomBox), this.nowPlayingEl);
     this.zenExit = document.getElementById('zenexit');
     this.zenExit.replaceChildren(btn('Esci dalla modalità Zen', () => this.exitZen(), { cls: 'btn.soft', icon: 'leaf' }));
   }
@@ -75,6 +76,7 @@ export class UI {
         el.classList.toggle('full', v >= cap);
         el.classList.toggle('zero', v === 0 && !city.rooms().some((r) => ROOMS[r.type].out === k));
       }
+      this._goal();
       const anyStock = city.rooms().some((r) => ROOMS[r.type].out && r.stock >= 1);
       this.collectBtn.classList.toggle('show', anyStock && g.mode === 'play');
       this.stationBtn.classList.toggle('show', !!c.station && g.mode === 'play');
@@ -82,8 +84,8 @@ export class UI {
     this._placeThoughts();
     // pensieri casuali dei residenti, solo se abbastanza vicini da leggerli
     this._thinkT = (this._thinkT || 8) - 1 / 60;
-    if (this._thinkT <= 0 && g.mode !== 'menu') {
-      this._thinkT = 9 + Math.random() * 10;
+    if (this._thinkT <= 0 && g.mode !== 'menu' && !panelOpen()) {
+      this._thinkT = 20 + Math.random() * 15;
       const vis = g.agents.list.filter((a) => a.x > g.camX + 20 && a.x < g.camX + g.W - 20);
       if (vis.length && g.scale >= 3) {
         const a = vis[Math.floor(Math.random() * vis.length)];
@@ -92,8 +94,52 @@ export class UI {
     }
   }
 
-  onLog(text) { if (this.game.mode === 'play' && !panelOpen()) toast(text, 4800); }
-  onMeal() { if (this.game.mode === 'play' && !panelOpen()) toast('Pasto in mensa: pane caldo per tutti. I residenti sono più contenti.', 3500); }
+  onLog() { /* la cronaca tiene tutto: niente avvisi che coprono il gioco */ }
+  onMeal() { /* si vede dai residenti che vanno in mensa */ }
+
+  // ---------- obiettivi ----------
+  _goal() {
+    const g = this.game, goals = g.goals;
+    if (this._goalDone) return;
+    const res = g.mode === 'play' ? goals.check() : null;
+    if (res) {
+      this._goalDone = true;
+      const parts = Object.entries(res.won).filter(([, n]) => n > 0).map(([k, n]) => `+${n} ${RES[k].label.toLowerCase()}`);
+      this.goalEl.classList.add('done');
+      this.goalEl.querySelector('b').textContent = 'Fatto! ' + res.goal.text;
+      this.goalEl.querySelector('small').textContent = parts.join(' · ') || 'Ben fatto';
+      this.goalEl.querySelector('.gbar i').style.width = '100%';
+      audio.play('chime', { gain: 0.8 }); audio.play('ding', { gain: 0.5, when: 0.2 });
+      setTimeout(() => { this.goalEl.classList.remove('done'); this._goalDone = false; }, 3200);
+      return;
+    }
+    const cur = goals.current;
+    const [a, b] = goals.progress();
+    const n = g.city.c.goal + 1;
+    if (this._gText !== cur.text + a) {
+      this._gText = cur.text + a;
+      this.goalEl.querySelector('.gico').textContent = n;
+      this.goalEl.querySelector('b').textContent = cur.text;
+      this.goalEl.querySelector('small').textContent = b > 1 ? `${a} / ${b} · tocca per andarci` : 'Tocca per andarci';
+      this.goalEl.querySelector('.gbar i').style.width = `${(a / b) * 100}%`;
+    }
+  }
+
+  goalTap() {
+    const g = this.game, go = g.goals.current.go || {};
+    if (go.room) {
+      const room = g.city.rooms().find((r) => r.type === go.room);
+      if (room) { g.focusRoom(room); if (!(ROOMS[room.type].out && room.stock >= 1)) this.openRoom(room); else toast('Tocca la stanza per raccogliere.', 2500); return; }
+    }
+    if (go.build) { if (!g.build) this.toggleBuild(true); else toast('Tocca un «+» libero, «+ piano» sul tetto o «+ vagone» in coda.', 3500); return; }
+    if (go.station) {
+      if (g.city.c.station) { this.openStation(); return; }
+      const inf = g.stations.nextInfo();
+      toast(`Prossima fermata: ${inf.name}, tra circa ${inf.minutes} min. Il treno si fermerà da solo.`, 3500);
+      return;
+    }
+    if (go.residents) { this.openResidents(); return; }
+  }
   zoomChanged() { /* spazio per suggerimenti futuri */ }
 
   collectAll() {
@@ -110,7 +156,7 @@ export class UI {
     g.build = on === undefined ? !g.build : on;
     document.body.classList.toggle('building', g.build);
     this.buildBtn.querySelector('span').textContent = g.build ? 'Fatto' : 'Costruisci';
-    if (g.build) toast('Tocca uno spazio libero per costruire, «+ piano» sopra un vagone per alzarlo, «+ vagone» in coda per allungare il treno.', 5000);
+    if (g.build) toast('Tocca un «+» libero per costruire, «+ piano» sul tetto o «+ vagone» in coda.', 3500);
   }
   openBuild(car, floor, slot) { C.openBuild(this.game, car, floor, slot); }
   confirmFloor(car) { C.confirmFloor(this.game, car); }
@@ -127,7 +173,7 @@ export class UI {
   openLibrary(tab) { import('./library.js').then((m) => m.openLibrary(this.game, tab)); }
   openRadioTimer() { P.openRadioTimer(this.game); }
   showAway(a) { C.openAway(this.game, a); }
-  stationArrived() { audio.play('chime', { gain: 0.5 }); }
+  stationArrived() { audio.play('chime', { gain: 0.5 }); if (this.game.mode === 'play' && !panelOpen()) setTimeout(() => { if (!panelOpen() && this.game.city.c.station) this.openStation(); }, 1200); }
   stationLeft() { if (this.stationOpen) closePanel(true); }
 
   // ---------- fumetti ----------
@@ -304,7 +350,7 @@ export class UI {
     g.panY = 0;
     g.persist();
     setTimeout(() => {
-      if (first) this.showIntro(() => C.tutorial(g));
+      if (first) this.showIntro(() => {});
       else if (g.away) { this.showAway(g.away); g.away = null; }
       else toast('Bentornato a bordo.', 2500);
     }, 900);

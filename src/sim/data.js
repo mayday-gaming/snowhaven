@@ -37,17 +37,17 @@ export const ROOMS = {
     wall: '#e8d0c0', pattern: 'check',
   },
   serra: {
-    label: 'Serra', fam: 'produzione', pop: 0, cost: { legna: 10, vetro: 4 }, skill: 'natura', out: 'farina', batch: 4, cycle: 80,
+    label: 'Serra', fam: 'produzione', pop: 0, cost: { legna: 10, vetro: 4 }, skill: 'natura', out: 'farina', batch: 4, cycle: 40,
     desc: 'Grano e erbe sotto il vetro, al caldo delle lampade. Produce farina.',
     wall: '#7a8a6a', pattern: 'planks', glass: true,
   },
   legnaia: {
-    label: 'Carro della legna', fam: 'produzione', pop: 0, cost: { legna: 4 }, skill: 'artigianato', out: 'legna', batch: 5, cycle: 70,
+    label: 'Carro della legna', fam: 'produzione', pop: 0, cost: { legna: 4 }, skill: 'artigianato', out: 'legna', batch: 5, cycle: 35,
     desc: 'Si raccolgono rami e tronchi caduti lungo i binari, si spaccano e si accatastano.',
     wall: '#8a6a5a', pattern: 'planks',
   },
   forno: {
-    label: 'Forno', fam: 'bottega', pop: 0, cost: { legna: 10 }, skill: 'cucina', in: { farina: 2 }, out: 'pane', batch: 3, cycle: 90,
+    label: 'Forno', fam: 'bottega', pop: 0, cost: { legna: 10 }, skill: 'cucina', in: { farina: 2 }, out: 'pane', batch: 3, cycle: 45,
     desc: 'Pane caldo ogni mattina. Trasforma la farina in pane.',
     wall: '#e8c8a8', pattern: 'check',
   },
@@ -57,22 +57,22 @@ export const ROOMS = {
     wall: '#9a8a7a', pattern: 'planks',
   },
   conigliera: {
-    label: 'Conigliera d\'angora', fam: 'produzione', pop: 4, cost: { legna: 14 }, skill: 'natura', out: 'lana', batch: 3, cycle: 100,
+    label: 'Conigliera d\'angora', fam: 'produzione', pop: 4, cost: { legna: 14 }, skill: 'natura', out: 'lana', batch: 3, cycle: 50,
     desc: 'Conigli d\'angora morbidissimi: la loro lana si pettina, non si tosa. Produce lana.',
     wall: '#d8c8a8', pattern: 'flowers',
   },
   sartoria: {
-    label: 'Sartoria', fam: 'bottega', pop: 4, cost: { legna: 12, vetro: 2 }, skill: 'artigianato', in: { lana: 2 }, out: 'maglioni', batch: 1, cycle: 110,
+    label: 'Sartoria', fam: 'bottega', pop: 4, cost: { legna: 12, vetro: 2 }, skill: 'artigianato', in: { lana: 2 }, out: 'maglioni', batch: 1, cycle: 55,
     desc: 'Ferri, telai e gomitoli: la lana diventa maglioni caldissimi.',
     wall: '#c8a0a0', pattern: 'stripes',
   },
   apiario: {
-    label: 'Apiario d\'inverno', fam: 'produzione', pop: 5, cost: { legna: 14, vetro: 4 }, skill: 'natura', out: 'cera', batch: 2, cycle: 110,
+    label: 'Apiario d\'inverno', fam: 'produzione', pop: 5, cost: { legna: 14, vetro: 4 }, skill: 'natura', out: 'cera', batch: 2, cycle: 55,
     desc: 'Arnie al riparo dal gelo, che d\'inverno vivono delle loro scorte. Si raccoglie un po\' di cera.',
     wall: '#e8d098', pattern: 'diamond',
   },
   candele: {
-    label: 'Bottega delle candele', fam: 'bottega', pop: 5, cost: { legna: 14 }, skill: 'artigianato', in: { cera: 2 }, out: 'candele', batch: 3, cycle: 90,
+    label: 'Bottega delle candele', fam: 'bottega', pop: 5, cost: { legna: 14 }, skill: 'artigianato', in: { cera: 2 }, out: 'candele', batch: 3, cycle: 45,
     desc: 'Stoppini immersi nella cera, uno strato alla volta. Produce candele.',
     wall: '#c8a878', pattern: 'stripes',
   },
@@ -87,7 +87,7 @@ export const ROOMS = {
     wall: '#6a4a5a', pattern: 'damask',
   },
   tipografia: {
-    label: 'Tipografia', fam: 'bottega', pop: 8, cost: { legna: 20, vetro: 4 }, skill: 'studio', in: { legna: 3 }, out: 'libri', batch: 1, cycle: 140,
+    label: 'Tipografia', fam: 'bottega', pop: 8, cost: { legna: 20, vetro: 4 }, skill: 'studio', in: { legna: 3 }, out: 'libri', batch: 1, cycle: 70,
     desc: 'Carta di pasta di legno, un torchio a mano, inchiostro: si stampano piccoli libri.',
     wall: '#8a7a6a', pattern: 'plain',
   },
@@ -97,7 +97,7 @@ export const ROOMS = {
     wall: '#a8c0b0', pattern: 'check',
   },
   osservatorio: {
-    label: 'Osservatorio', fam: 'cultura', pop: 10, cost: { legna: 24, vetro: 12 }, skill: 'studio', out: 'mappe', batch: 1, cycle: 160, night: true, glass: true,
+    label: 'Osservatorio', fam: 'cultura', pop: 10, cost: { legna: 24, vetro: 12 }, skill: 'studio', out: 'mappe', batch: 1, cycle: 80, night: true, glass: true,
     desc: 'Un tetto di vetro e un cannocchiale. Di notte si disegnano mappe celesti, molto richieste nelle stazioni.',
     wall: '#2a2a4a', pattern: 'plain',
   },
@@ -126,8 +126,7 @@ export function upgradeCost(type, level, size) {
   const base = ROOMS[type].cost;
   const out = {};
   for (const [k, v] of Object.entries(base)) out[k] = Math.ceil(v * size * (level + 0.5));
-  if (level === 1) out.candele = 2 * size;
-  if (level === 2) { out.candele = 4 * size; out.maglioni = 2 * size; }
+  if (level === 2) { out.candele = 3 * size; out.maglioni = 1 * size; }
   return out;
 }
 

@@ -369,6 +369,8 @@ export class City {
     const got = this.gain(T.out, Math.floor(room.stock));
     room.stock -= got;
     this.c.stats.collected += got;
+    const g = (this.c.stats.got = this.c.stats.got || {});
+    g[T.out] = (g[T.out] || 0) + got;
     return got;
   }
   collectAll() {

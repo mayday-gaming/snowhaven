@@ -43,7 +43,8 @@ export function openBuild(g, carIdx, floor, slot) {
       h('div.cards', {}, ...(groups[fam] || []).map(([id, T]) => {
         const locked = !city.unlocked(id);
         const afford = city.canAfford(T.cost);
-        return h('button.card.room-card' + (locked ? '.locked' : afford ? '' : '.poor'), {
+        const hint = g.goals && g.goals.current.go && g.goals.current.go.build === id;
+        return h('button.card.room-card' + (locked ? '.locked' : afford ? '' : '.poor') + (hint ? '.hint' : ''), {
           type: 'button', disabled: locked,
           onclick: (e) => {
             e.stopPropagation();
@@ -61,14 +62,14 @@ export function openBuild(g, carIdx, floor, slot) {
         locked ? null : costRow(g, T.cost),
         T.out ? h('span.tag', {}, `Produce ${RES[T.out].label.toLowerCase()}${T.in ? ' da ' + Object.keys(T.in).map((k) => RES[k].label.toLowerCase()).join(', ') : ''}`) : T.housing ? h('span.tag', {}, `${T.housing} posti letto`) : T.comfort ? h('span.tag', {}, 'Benessere') : T.storage ? h('span.tag', {}, `+${T.storage} spazio per risorsa`) : null);
       })))));
-  openPanel({ title: 'Costruisci', subtitle: `Vagone ${carIdx + 1}, ${floor === 0 ? 'piano terra' : floor + '° piano'}. Due stanze uguali vicine si uniscono in una più grande.`, body, wide: true });
+  openPanel({ side: true, title: 'Costruisci', subtitle: `Vagone ${carIdx + 1}, ${floor === 0 ? 'piano terra' : floor + '° piano'}. Due stanze uguali vicine si uniscono in una più grande.`, body, wide: true });
 }
 
 export function confirmFloor(g, carIdx) {
   const car = g.city.c.cars[carIdx];
   if (car.floors >= 3) { toast('Questo vagone ha già tre piani.'); return; }
   const cost = floorCost(car.floors);
-  openPanel({
+  openPanel({ side: true,
     title: 'Un piano in più', subtitle: `Il vagone ${carIdx + 1} avrà ${car.floors + 1} piani.`,
     body: h('div.stack', {}, h('p', {}, 'Si sopraeleva il vagone con travi, assi e una scala in più. Tre nuovi spazi da costruire.'), costRow(g, cost),
       h('div.row.end', {}, btn('Annulla', () => closePanel(), { cls: 'btn.soft' }), btn('Costruisci il piano', () => {
@@ -81,7 +82,7 @@ export function confirmFloor(g, carIdx) {
 
 export function confirmCar(g) {
   const cost = carCost(g.city.c.cars.length);
-  openPanel({
+  openPanel({ side: true,
     title: 'Un vagone nuovo', subtitle: `Il treno avrà ${g.city.c.cars.length + 1} vagoni, più la locomotiva.`,
     body: h('div.stack', {}, h('p', {}, 'Si aggancia in coda un vagone vuoto: un piano, tre spazi, una scala.'), costRow(g, cost),
       h('div.row.end', {}, btn('Annulla', () => closePanel(), { cls: 'btn.soft' }), btn('Aggancia il vagone', () => {
@@ -128,8 +129,8 @@ export function openRoom(g, room) {
       for (const id of room.workers) {
         const r = city.resident(id);
         if (!r) continue;
-        list.append(h('div.person', {}, portrait(r), h('div', {}, h('strong', {}, r.name), h('small', {}, `${SKILLS[T.skill]} ${Math.floor(r.skills[T.skill])} · ${moodWord(r.mood)}`)),
-          btn('', () => { city.assign(r, null); render(); }, { cls: 'iconbtn.small', icon: 'close', title: 'Togli' })));
+        list.append(h('div.person', { onclick: (e) => { e.stopPropagation(); openResident(g, r); } }, portrait(r), h('div', {}, h('strong', {}, r.name), h('small', {}, `${SKILLS[T.skill]} ${Math.floor(r.skills[T.skill])} · ${moodWord(r.mood)}`)),
+          btn('', (e) => { e && e.stopPropagation && e.stopPropagation(); city.assign(r, null); render(); }, { cls: 'iconbtn.small', icon: 'close', title: 'Togli' })));
       }
       if (room.workers.length < max) list.append(btn('Assegna qualcuno', () => pickWorker(g, room, render), { cls: 'btn.soft', icon: 'plus' }));
       kids.push(list);
@@ -155,13 +156,13 @@ export function openRoom(g, room) {
   };
   const box = h('div.stack');
   render();
-  openPanel({ title: `${T.label}${room.size > 1 ? ` · ${room.size} spazi` : ''}`, subtitle: `Livello ${room.level}`, body: box, wide: true, onClose: () => { g.selected = null; } });
+  openPanel({ side: true, title: `${T.label}${room.size > 1 ? ` · ${room.size} spazi` : ''}`, subtitle: `Livello ${room.level}`, body: box, wide: true, onClose: () => { g.selected = null; } });
 }
 
 function pickWorker(g, room, back) {
   const city = g.city, T = ROOMS[room.type];
   const people = [...city.c.residents].filter((r) => !room.workers.includes(r.id)).sort((a, b) => (b.skills[T.skill] || 0) - (a.skills[T.skill] || 0));
-  openPanel({
+  openPanel({ side: true,
     title: `Chi lavora in ${T.label.toLowerCase()}?`, subtitle: `Talento richiesto: ${SKILLS[T.skill].toLowerCase()}. Chi ama questo lavoro rende di più ed è più felice.`, wide: true,
     body: h('div.people', {}, ...people.map((r) => {
       const cur = r.room && city.room(r.room);
@@ -178,7 +179,7 @@ export function openResidents(g) {
   const city = g.city;
   const list = [...city.c.residents].sort((a, b) => (a.room ? 1 : 0) - (b.room ? 1 : 0) || b.mood - a.mood);
   const idle = list.filter((r) => !r.room).length;
-  openPanel({
+  openPanel({ side: true,
     title: `Residenti · ${city.pop}/${city.housing()}`, subtitle: `Calore della città: ${city.warmth}. ${idle ? `${idle} senza incarico.` : 'Tutti hanno un incarico.'} ${city.pop >= city.housing() ? 'Per accogliere altri viaggiatori servono più posti letto.' : ''}`, wide: true,
     body: h('div.people.grid', {}, ...list.map((r) => {
       const room = r.room && city.room(r.room);
@@ -219,14 +220,14 @@ export function openResident(g, r) {
     else if (heard === 2 && !r.wishDone) kids.push(h('p.note', {}, `Desidera: ${wi.label.toLowerCase()}.`));
     else if (heard >= 3) kids.push(h('p.note', {}, `Ti ha regalato ${t.gift.label.toLowerCase()}.`));
   }
-  openPanel({ title: r.name, subtitle: room ? ROOMS[room.type].label : 'Residente', body: h('div.stack.resident', {}, ...kids.filter(Boolean)), wide: true });
+  openPanel({ side: true, title: r.name, subtitle: room ? ROOMS[room.type].label : 'Residente', body: h('div.stack.resident', {}, ...kids.filter(Boolean)), wide: true });
 }
 
 function pickJob(g, r) {
   const city = g.city;
   const rooms = city.rooms().filter((x) => ROOMS[x.type].skill && (x.workers.length < city.maxWorkers(x) || x.workers.includes(r.id)));
   rooms.sort((a, b) => (r.skills[ROOMS[b.type].skill] || 0) - (r.skills[ROOMS[a.type].skill] || 0));
-  openPanel({
+  openPanel({ side: true,
     title: `Un lavoro per ${r.name}`, subtitle: 'Accanto a ogni stanza, il suo talento per quel mestiere.', wide: true,
     body: h('div.people', {},
       ...rooms.map((x) => {
@@ -281,7 +282,7 @@ export function openStation(g) {
   };
   render();
   g.ui.stationOpen = true;
-  openPanel({ title: st.name, subtitle: `${st.typeLabel}. Il treno aspetta finché non riparti tu.`, body: box, wide: true, onClose: () => { g.ui.stationOpen = false; if (g.stations.phase === 'stopped') g.stations.stopT = Math.min(g.stations.stopT, 55); } });
+  openPanel({ side: true, title: st.name, subtitle: `${st.typeLabel}. Il treno aspetta finché non riparti tu.`, body: box, wide: true, onClose: () => { g.ui.stationOpen = false; if (g.stations.phase === 'stopped') g.stations.stopT = Math.min(g.stations.stopT, 55); } });
 }
 
 // ---------- locomotiva ----------
