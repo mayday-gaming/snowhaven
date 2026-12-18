@@ -125,7 +125,7 @@ export class Game {
     this.screen.imageSmoothingEnabled = false;
     let safeB = 0;
     try { const p = document.getElementById('safeprobe'); if (p) safeB = parseFloat(getComputedStyle(p).paddingBottom) || 0; } catch (e) { /* niente */ }
-    this.railBase = this.H - Math.max(14, Math.round(((safeB + 58) * dpr) / this.scale));
+    this.railBase = this.H - Math.max(14, Math.round(((safeB + 42) * dpr) / this.scale));
     this.land.setLayout(this.W, this.H, this.railBase);
     this._buildVignette();
     if (focus && oldW) {
@@ -193,6 +193,7 @@ export class Game {
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
         if (!drag.moved && Math.hypot(dx, dy) > 12) { drag.moved = true; drag.x = e.clientX; drag.y = e.clientY; drag.camX = this.camX; drag.panY = this.panY; }
         if (drag.moved && this.mode === 'play') {
+          document.body.classList.add('dragging');
           const k = this.W / window.innerWidth;
           const now = performance.now(), dt = Math.max(1, now - drag.lt);
           // velocità per l'inerzia, in pixel del gioco al secondo
@@ -213,7 +214,7 @@ export class Game {
         else if (this.mode === 'play') this.tap(toBuf(e));
       }
       if (drag && drag.moved && performance.now() - drag.lt > 80) this.vel = { x: 0, y: 0 };
-      if (pts.size === 0) { drag = null; this._dragging = false; }
+      if (pts.size === 0) { drag = null; this._dragging = false; document.body.classList.remove('dragging'); }
     };
     cv.addEventListener('pointerup', up);
     cv.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); drag = null; pinch = null; this._dragging = false; });

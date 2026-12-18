@@ -315,7 +315,8 @@ export function openPause(g) {
       btn('Cronaca di bordo', () => openChronicle(g), { cls: 'btn', icon: 'pen' }),
       btn('Biblioteca', () => g.ui.openLibrary(), { cls: 'btn', icon: 'book' }),
       btn('Locomotiva', () => openLoco(g), { cls: 'btn', icon: 'train' }),
-      btn('Impostazioni', () => g.ui.openSettings(), { cls: 'btn', icon: 'gear' }),
+      btn('Audio e musica', () => g.ui.openSettings('audio'), { cls: 'btn', icon: 'sound' }),
+      btn('Impostazioni', () => g.ui.openSettings('world'), { cls: 'btn', icon: 'gear' }),
       fs ? btn('Schermo intero', () => toggleFullscreen(), { cls: 'btn', icon: 'expand' }) : null,
       btn('Menu principale', () => g.ui.backToMenu(), { cls: 'btn', icon: 'menu' })),
   });

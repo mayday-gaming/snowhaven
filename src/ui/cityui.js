@@ -29,25 +29,19 @@ export class UI {
       this.topLeft,
       h('div.hud-mid', {}, this.stationBtn, this.collectBtn),
       h('div.hud-right', {},
-        btn('', () => this.openResidents(), { cls: 'iconbtn', icon: 'heart', title: 'Residenti' }),
-        btn('', () => C.openChronicle(g), { cls: 'iconbtn', icon: 'pen', title: 'Cronaca di bordo' }),
-        btn('', () => this.enterZen(), { cls: 'iconbtn', icon: 'leaf', title: 'Modalità Zen' }),
-        btn('', () => this.openSettings('audio'), { cls: 'iconbtn', icon: 'sound', title: 'Audio' }),
-        btn('', () => this.openPause(), { cls: 'iconbtn', icon: 'menu', title: 'Menu' })));
+        btn('', () => this.openResidents(), { cls: 'iconbtn.mini', icon: 'heart', title: 'Residenti' }),
+        btn('', () => this.openPause(), { cls: 'iconbtn.mini', icon: 'menu', title: 'Menu' })));
     this.resBar = h('div.resbar');
     this.resEls = {};
     for (const k of RES_ORDER) {
-      const el = h('button.reschip', { type: 'button', title: RES[k].label, onclick: (e) => { e.stopPropagation(); C.openResources(g); } }, h('i', { style: { background: RES[k].color } }), h('b', {}, RES[k].label), h('span'));
+      const el = h('button.reschip', { type: 'button', title: RES[k].label, onclick: (e) => { e.stopPropagation(); C.openResources(g); } }, h('i', { style: { background: RES[k].color } }), h('span'));
       this.resEls[k] = el;
       this.resBar.append(el);
     }
-    this.buildBtn = btn('Costruisci', () => this.toggleBuild(), { cls: 'btn.primary.buildbtn', icon: 'brush' });
-    this.zoomBox = h('div.zoombox', {},
-      btn('', () => g.setZoom(g.zoomIdx - 1), { cls: 'iconbtn', icon: 'expand', title: 'Allontana' }),
-      btn('', () => g.setZoom(g.zoomIdx + 1), { cls: 'iconbtn', icon: 'search', title: 'Avvicina' }));
+    this.buildBtn = btn('', () => this.toggleBuild(), { cls: 'iconbtn.buildbtn', icon: 'brush', title: 'Costruisci' });
     this.nowPlayingEl = h('div.nowplaying');
-    this.goalEl = h('button.goal', { type: 'button', onclick: (e) => { e.stopPropagation(); this.goalTap(); } }, h('span.gico', {}, '★'), h('span.gtxt', {}, h('b'), h('small'), h('span.gbar', {}, h('i'))));
-    this.hud.replaceChildren(top, this.goalEl, h('div.hud-bottom2', {}, this.buildBtn, this.resBar, this.zoomBox), this.nowPlayingEl);
+    this.goalEl = h('button.goal', { type: 'button', onclick: (e) => { e.stopPropagation(); this.goalTap(); } }, h('span.gico', {}, '★'), h('span.gtxt', {}, h('b'), h('small')), h('span.gbar', {}, h('i')));
+    this.hud.replaceChildren(top, this.goalEl, h('div.hud-bottom2', {}, this.buildBtn, this.resBar), this.nowPlayingEl);
     this.zenExit = document.getElementById('zenexit');
     this.zenExit.replaceChildren(btn('Esci dalla modalità Zen', () => this.exitZen(), { cls: 'btn.soft', icon: 'leaf' }));
   }
@@ -67,8 +61,9 @@ export class UI {
       const time = `${Math.floor(hr)}:${String(Math.floor((hr % 1) * 60)).padStart(2, '0')}`;
       const rt = g.radioTimer;
       const left = rt ? Math.max(0, Math.ceil((rt.endsAt - Date.now()) / 60000)) : 0;
-      this.info.firstChild.textContent = `Giorno ${c.day} · ${time} · ${(WEATHERS[g.world.weatherId] || {}).label || ''}${rt ? ` · ${rt.kind === 'study' ? 'studio' : 'buonanotte'} ${left}′` : ''}`;
-      this.info.lastChild.textContent = `Calore ${city.warmth} · ${city.pop}/${city.housing()} residenti`;
+      this.info.firstChild.textContent = `G${c.day} · ${time}${rt ? ` · ${rt.kind === 'study' ? 'studio' : 'nanna'} ${left}′` : ''}`;
+      this.info.lastChild.textContent = `${city.pop}/${city.housing()}`;
+      this.info.title = `Giorno ${c.day}, ${(WEATHERS[g.world.weatherId] || {}).label || ''}. Calore ${city.warmth}. ${city.pop} residenti su ${city.housing()} posti letto.`;
       for (const k of RES_ORDER) {
         const v = Math.floor(c.res[k] || 0), cap = city.capacity(k);
         const el = this.resEls[k];
@@ -120,7 +115,7 @@ export class UI {
       this._gText = cur.text + a;
       this.goalEl.querySelector('.gico').textContent = n;
       this.goalEl.querySelector('b').textContent = cur.text;
-      this.goalEl.querySelector('small').textContent = b > 1 ? `${a} / ${b} · tocca per andarci` : 'Tocca per andarci';
+      this.goalEl.querySelector('small').textContent = b > 1 ? `${a}/${b}` : '';
       this.goalEl.querySelector('.gbar i').style.width = `${(a / b) * 100}%`;
     }
   }
@@ -155,7 +150,7 @@ export class UI {
     const g = this.game;
     g.build = on === undefined ? !g.build : on;
     document.body.classList.toggle('building', g.build);
-    this.buildBtn.querySelector('span').textContent = g.build ? 'Fatto' : 'Costruisci';
+    this.buildBtn.replaceChildren(icon(g.build ? 'check' : 'brush', 18));
     if (g.build) toast('Tocca un «+» libero per costruire, «+ piano» sul tetto o «+ vagone» in coda.', 3500);
   }
   openBuild(car, floor, slot) { C.openBuild(this.game, car, floor, slot); }
